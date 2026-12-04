@@ -1,0 +1,19 @@
+baseURL: "https://mandervia.com/"
+languageCode: "en-us"
+title: "Mandervia"
+theme: "PaperMod"
+
+menus:
+  main:
+    - name: Book
+      url: /book/
+      weight: 10
+    - name: Mandervia
+      url: /mandervia/
+      weight: 20
+    - name: Articles & Games
+      url: /posts/
+      weight: 30
+
+params:
+  defaultTheme: auto

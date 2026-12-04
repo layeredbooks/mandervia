@@ -1,0 +1,167 @@
+{{ define "main" }}
+<style>
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.5rem;
+    align-items: center;
+    padding: 2rem 0 3rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-cover {
+    flex: 0 0 220px;
+    height: 330px;
+    background: var(--entry);
+    border: 1px dashed var(--secondary);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1rem;
+    color: var(--secondary);
+    font-size: 0.9rem;
+  }
+  .hero-text {
+    flex: 1 1 320px;
+  }
+  .hero-kicker {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.8rem;
+    color: var(--secondary);
+    margin-bottom: 0.5rem;
+  }
+  .hero-text h1 {
+    font-size: 2.4rem;
+    line-height: 1.15;
+    margin: 0 0 0.5rem;
+  }
+  .hero-author {
+    font-size: 1.05rem;
+    color: var(--secondary);
+    margin-bottom: 1.25rem;
+  }
+  .hero-blurb {
+    line-height: 1.65;
+    margin-bottom: 1.75rem;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .btn-primary, .btn-secondary {
+    display: inline-block;
+    padding: 0.65rem 1.25rem;
+    border-radius: 6px;
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 0.95rem;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: var(--theme);
+  }
+  .btn-secondary {
+    border: 1px solid var(--border);
+    background: var(--entry);
+    color: var(--primary);
+  }
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+    margin: 2.5rem 0;
+  }
+  .feature-card {
+    background: var(--entry);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    text-decoration: none;
+    color: inherit;
+  }
+  .feature-card h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+  }
+  .feature-card p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--secondary);
+    line-height: 1.5;
+  }
+  .latest-posts {
+    margin-top: 2.5rem;
+  }
+  .latest-posts h2 {
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+  }
+</style>
+
+<section class="hero">
+  <div class="hero-cover">
+    <!-- Replace this div with: <img src="/images/cover.jpg" alt="Unreliable Machines book cover"> -->
+    <strong>Unreliable Machines</strong>
+    <span style="margin-top: 0.5rem;">Cover Placeholder<br>(220 × 330)</span>
+  </div>
+
+  <div class="hero-text">
+    <div class="hero-kicker">A Techno-Thriller Set in Mandervia</div>
+    <h1>Unreliable Machines</h1>
+    <div class="hero-author">by J. C. Dashwood</div>
+    <p class="hero-blurb">
+      An autonomous drone crashes into a crowd. A clandestine clinic promises miracle cures.
+      Three years after a catastrophic flight demonstration in Mander City lands software engineer
+      Alex Canderville in prison, a work-release job at biotech firm Crawlerware pulls him into a
+      collision of faulty algorithms, gene editing, and corporate ambition.
+    </p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="/book/">About the Book</a>
+      <a class="btn-secondary" href="/mandervia/">Explore Mandervia</a>
+      <a class="btn-secondary" href="/posts/">Articles &amp; Games</a>
+    </div>
+  </div>
+</section>
+
+<section class="feature-grid">
+  <a class="feature-card" href="/mandervia/">
+    <h3>Explore Mandervia</h3>
+    <p>Maps of Mander City, Leiden Island, and Rehmer Park, plus a spoiler-free guide to the cast.</p>
+  </a>
+  <a class="feature-card" href="/posts/">
+    <h3>Control &amp; Stability</h3>
+    <p>Notes on inner and outer control loops, Lyapunov stability, and interactive drone simulations.</p>
+  </a>
+  <a class="feature-card" href="/posts/">
+    <h3>Machine Learning &amp; DNA</h3>
+    <p>Why 99.99% accuracy still fails—exploring guide-RNA matching and fragile classifiers.</p>
+  </a>
+</section>
+
+<section class="latest-posts">
+  <h2>Latest Dispatches</h2>
+  {{- $posts := first 5 (where site.RegularPages "Section" "posts") -}}
+  {{- if $posts -}}
+    {{- range $posts }}
+    <article class="post-entry">
+      <header class="entry-header">
+        <h2>{{ .Title }}</h2>
+      </header>
+      <div class="entry-content">
+        <p>{{ .Summary | plainify | htmlUnescape }}</p>
+      </div>
+      <footer class="entry-footer">
+        <span>{{ .Date.Format "2 January 2006" }}</span>
+      </footer>
+      <a class="entry-link" aria-label="post link to {{ .Title | plainify }}" href="{{ .Permalink }}"></a>
+    </article>
+    {{- end }}
+  {{- else }}
+    <p style="color: var(--secondary);">No articles published yet. Add a Markdown file in <code>content/posts/</code> to see it here.</p>
+  {{- end }}
+</section>
+{{ end }}
