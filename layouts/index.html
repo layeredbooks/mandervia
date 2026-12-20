@@ -10,18 +10,11 @@
   }
   .hero-cover {
     flex: 0 0 220px;
-    height: 330px;
-    background: var(--entry);
-    border: 1px dashed var(--secondary);
+    width: 220px;
+    height: auto;
     border-radius: 6px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 1rem;
-    color: var(--secondary);
-    font-size: 0.9rem;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    display: block;
   }
   .hero-text {
     flex: 1 1 320px;
@@ -103,11 +96,7 @@
 </style>
 
 <section class="hero">
-  <div class="hero-cover">
-    <!-- Replace this div with: <img src="/images/cover.jpg" alt="Unreliable Machines book cover"> -->
-    <strong>Unreliable Machines</strong>
-    <span style="margin-top: 0.5rem;">Cover Placeholder<br>(220 × 330)</span>
-  </div>
+  <img class="hero-cover" src="{{ "images/cover.jpg" | relURL }}" alt="Unreliable Machines book cover" width="660" height="938">
 
   <div class="hero-text">
     <div class="hero-kicker">A Techno-Thriller Set in Mandervia</div>
