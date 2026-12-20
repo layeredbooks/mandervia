@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mander City — Drone Formation</title>
+    <style>
+      html, body, #app {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #87c5eb;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      #hud {
+        position: absolute;
+        bottom: 16px;
+        left: 16px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        z-index: 10;
+      }
+      button {
+        padding: 10px 16px;
+        border: 2px solid #2b2118;
+        border-radius: 10px;
+        background: #ffcc33;
+        color: #2b2118;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 #c79100;
+        transition: transform 0.08s ease;
+      }
+      button:active {
+        transform: translateY(2px);
+        box-shadow: 0 2px 0 #c79100;
+      }
+      button.glitch {
+        background: #ff595e;
+        color: #ffffff;
+        box-shadow: 0 4px 0 #b8292e;
+      }
+      .hint {
+        background: rgba(25, 32, 42, 0.72);
+        color: #fff;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="hud">
+      <button id="toggleGlitch">Trigger Guidance Glitch</button>
+      <span class="hint">Drag to orbit · Scroll to zoom</span>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

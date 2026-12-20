@@ -1,0 +1,12 @@
+{{- $name := .Get 0 -}}
+{{- $height := .Get 1 | default "560px" -}}
+{{- $src := printf "games/%s/" $name | relURL -}}
+<div class="game-embed" style="margin: 1.5rem 0;">
+  <iframe
+    src="{{ $src }}"
+    title="{{ $name }}"
+    loading="lazy"
+    allowfullscreen
+    style="width: 100%; height: {{ $height }}; border: 1px solid var(--border); border-radius: 8px; display: block; background: var(--entry);"
+  ></iframe>
+</div>
