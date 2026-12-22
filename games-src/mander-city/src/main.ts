@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
 // --- 1. Scene, Camera & Renderer ---
 const container = document.getElementById('app')!;
@@ -84,60 +86,93 @@ pond.position.set(3.6, 0.04, 2.8);
 pond.receiveShadow = true;
 diorama.add(pond);
 
+// --- 4. Hansa Tower (Loaded from Blender .glb) ---
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+
+const gltfLoader = new GLTFLoader();
+gltfLoader.setDRACOLoader(dracoLoader);
+
+gltfLoader.load(
+  '/models/mandervia/hansa-tower.glb',
+  (gltf) => {
+    const tower = gltf.scene;
+
+    // Enable shadows on every mesh exported from Blender
+    tower.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    // Sit flush on top of the cobblestone plaza (top surface is y = 0.14)
+    tower.position.set(0, 0.14, 0);
+    // Adjust scale here if your Blender model looks too big or too small
+    tower.scale.setScalar(1);
+
+    diorama.add(tower);
+  },
+  undefined,
+  (error) => {
+    console.error('Failed to load hansa-tower.glb:', error);
+  }
+);
+
 // --- 4. Hansa Tower (Stylized Hanseatic Brick Clock Tower) ---
-const tower = new THREE.Group();
-diorama.add(tower);
+// const tower = new THREE.Group();
+// diorama.add(tower);
 
-const brickMat = mat(0xc8553d, 0.82);
-const trimMat = mat(0xefe6d5, 0.8);
-const roofMat = mat(0x2f7d7a, 0.65);
+// const brickMat = mat(0xc8553d, 0.82);
+// const trimMat = mat(0xefe6d5, 0.8);
+// const roofMat = mat(0x2f7d7a, 0.65);
 
-// Stone plinth
-const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.0, 2.8), trimMat);
-plinth.position.y = 0.5;
-plinth.castShadow = true;
-plinth.receiveShadow = true;
-tower.add(plinth);
+// // Stone plinth
+// const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.0, 2.8), trimMat);
+// plinth.position.y = 0.5;
+// plinth.castShadow = true;
+// plinth.receiveShadow = true;
+// tower.add(plinth);
 
-// Main brick shaft
-const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.3, 4.6, 2.3), brickMat);
-shaft.position.y = 3.3;
-shaft.castShadow = true;
-shaft.receiveShadow = true;
-tower.add(shaft);
+// // Main brick shaft
+// const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.3, 4.6, 2.3), brickMat);
+// shaft.position.y = 3.3;
+// shaft.castShadow = true;
+// shaft.receiveShadow = true;
+// tower.add(shaft);
 
-// Belfry collar
-const collar = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.45, 2.65), trimMat);
-collar.position.y = 5.7;
-collar.castShadow = true;
-tower.add(collar);
+// // Belfry collar
+// const collar = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.45, 2.65), trimMat);
+// collar.position.y = 5.7;
+// collar.castShadow = true;
+// tower.add(collar);
 
-// Steep copper spire
-const roof = new THREE.Mesh(new THREE.ConeGeometry(2.05, 2.8, 4), roofMat);
-roof.position.y = 7.3;
-roof.rotation.y = Math.PI / 4;
-roof.castShadow = true;
-tower.add(roof);
+// // Steep copper spire
+// const roof = new THREE.Mesh(new THREE.ConeGeometry(2.05, 2.8, 4), roofMat);
+// roof.position.y = 7.3;
+// roof.rotation.y = Math.PI / 4;
+// roof.castShadow = true;
+// tower.add(roof);
 
-// Glowing clock faces (4 sides)
-const clockGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.12, 16);
-const clockMat = new THREE.MeshStandardMaterial({
-  color: 0xfff8dc,
-  emissive: 0xffe08a,
-  emissiveIntensity: 0.35,
-  roughness: 0.4,
-});
-[
-  [0, 4.4, 1.16, Math.PI / 2, 0],
-  [0, 4.4, -1.16, Math.PI / 2, 0],
-  [1.16, 4.4, 0, 0, Math.PI / 2],
-  [-1.16, 4.4, 0, 0, Math.PI / 2],
-].forEach(([x, y, z, rx, rz]) => {
-  const face = new THREE.Mesh(clockGeo, clockMat);
-  face.position.set(x, y, z);
-  face.rotation.set(rx, 0, rz);
-  tower.add(face);
-});
+// // Glowing clock faces (4 sides)
+// const clockGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.12, 16);
+// const clockMat = new THREE.MeshStandardMaterial({
+//   color: 0xfff8dc,
+//   emissive: 0xffe08a,
+//   emissiveIntensity: 0.35,
+//   roughness: 0.4,
+// });
+// [
+//   [0, 4.4, 1.16, Math.PI / 2, 0],
+//   [0, 4.4, -1.16, Math.PI / 2, 0],
+//   [1.16, 4.4, 0, 0, Math.PI / 2],
+//   [-1.16, 4.4, 0, 0, Math.PI / 2],
+// ].forEach(([x, y, z, rx, rz]) => {
+//   const face = new THREE.Mesh(clockGeo, clockMat);
+//   face.position.set(x, y, z);
+//   face.rotation.set(rx, 0, rz);
+//   tower.add(face);
+// });
 
 // --- 5. Stylized Park Trees ---
 function addTree(x: number, z: number, scale = 1) {
