@@ -2,11 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Explore Mandervia</title>
     <style>
       * {
         box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
       }
       html, body, #app {
         margin: 0;
@@ -17,6 +18,9 @@
         background: #87c5eb;
         font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: none;
       }
 
       #status-panel {
@@ -30,7 +34,9 @@
         backdrop-filter: blur(6px);
         border: 1px solid rgba(255, 255, 255, 0.14);
         min-width: 210px;
+        max-width: 55%;
         z-index: 10;
+        pointer-events: none;
       }
       .status-row {
         display: flex;
@@ -48,6 +54,7 @@
         text-transform: uppercase;
         background: #38bdf8;
         color: #0b1926;
+        flex-shrink: 0;
       }
       .mode-badge.ground {
         background: #f2b705;
@@ -61,11 +68,17 @@
         font-size: 14px;
         font-weight: 700;
         color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       #landmark-label {
         font-size: 12px;
         color: #cbd5e1;
         min-height: 16px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .telemetry {
         margin-top: 4px;
@@ -83,9 +96,12 @@
         border: 2px solid rgba(255, 255, 255, 0.25);
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
         z-index: 10;
+        pointer-events: none;
       }
       #minimap {
         display: block;
+        width: 180px;
+        height: 110px;
       }
 
       #toast {
@@ -93,7 +109,7 @@
         top: 14px;
         left: 50%;
         transform: translateX(-50%);
-        background: rgba(185, 28, 28, 0.9);
+        background: rgba(185, 28, 28, 0.92);
         color: #ffffff;
         padding: 7px 14px;
         border-radius: 999px;
@@ -102,12 +118,14 @@
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.2s ease;
-        z-index: 20;
+        z-index: 25;
+        white-space: nowrap;
       }
       #toast.visible {
         opacity: 1;
       }
 
+      /* --- Desktop Bottom HUD --- */
       #hud-bottom {
         position: absolute;
         bottom: 14px;
@@ -116,9 +134,17 @@
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
-        z-index: 10;
+        z-index: 15;
+        pointer-events: none;
+      }
+      .hud-left,
+      .hud-right {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        pointer-events: auto;
       }
       .hud-buttons {
         display: flex;
@@ -136,8 +162,10 @@
         cursor: pointer;
         box-shadow: 0 3px 0 #c79100;
         transition: transform 0.08s ease, background 0.15s ease;
+        touch-action: none;
       }
-      button:active {
+      button:active,
+      button.pressed {
         transform: translateY(2px);
         box-shadow: 0 1px 0 #c79100;
       }
@@ -168,6 +196,142 @@
         font-family: ui-monospace, monospace;
         font-size: 11px;
       }
+
+      /* --- Touch Virtual Thumbstick & Altitude Cluster --- */
+      #joystick-base {
+        display: none;
+        position: relative;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: rgba(18, 25, 34, 0.48);
+        border: 2px solid rgba(255, 255, 255, 0.32);
+        backdrop-filter: blur(4px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        touch-action: none;
+        flex-shrink: 0;
+      }
+      #joystick-base.active {
+        border-color: #ffcc33;
+        background: rgba(18, 25, 34, 0.62);
+      }
+      .joy-arrow {
+        position: absolute;
+        color: rgba(255, 255, 255, 0.38);
+        font-size: 10px;
+        line-height: 1;
+        pointer-events: none;
+      }
+      .joy-up { top: 8px; left: 50%; transform: translateX(-50%); }
+      .joy-down { bottom: 8px; left: 50%; transform: translateX(-50%); }
+      .joy-left { left: 8px; top: 50%; transform: translateY(-50%); }
+      .joy-right { right: 8px; top: 50%; transform: translateY(-50%); }
+
+      #joystick-knob {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 48px;
+        height: 48px;
+        margin-top: -24px;
+        margin-left: -24px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #ffe37a, #f2b705);
+        border: 2px solid #2b2118;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
+        will-change: transform;
+      }
+
+      #touch-right-cluster {
+        display: none;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+      #altitude-controls {
+        display: flex;
+        gap: 8px;
+      }
+      #altitude-controls.hidden {
+        display: none;
+      }
+      .alt-btn {
+        width: 48px;
+        height: 44px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        border-radius: 10px;
+        background: rgba(18, 25, 34, 0.8);
+        color: #f8fafc;
+        border: 2px solid rgba(255, 255, 255, 0.28);
+        box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+      }
+      .alt-btn.pressed {
+        background: #38bdf8;
+        color: #0b1926;
+        border-color: #0e3a52;
+      }
+
+      /* --- Touch & Narrow Mobile Layout --- */
+      body.touch-ui #joystick-base {
+        display: block;
+      }
+      body.touch-ui #touch-right-cluster {
+        display: flex;
+      }
+      body.touch-ui .hint {
+        display: none;
+      }
+      body.touch-ui #hud-bottom {
+        align-items: flex-end;
+      }
+      body.touch-ui .hud-buttons {
+        flex-direction: column;
+        align-items: flex-end;
+      }
+
+      @media (max-width: 680px) {
+        #status-panel {
+          top: 10px;
+          left: 10px;
+          padding: 7px 10px;
+          min-width: 148px;
+          max-width: 56%;
+        }
+        #location-label {
+          font-size: 12px;
+        }
+        #landmark-label {
+          font-size: 11px;
+        }
+        .telemetry {
+          font-size: 10px;
+        }
+        #minimap-wrap {
+          top: 10px;
+          right: 10px;
+        }
+        #minimap {
+          width: 122px;
+          height: 75px;
+        }
+        #hud-bottom {
+          bottom: 12px;
+          left: 12px;
+          right: 12px;
+        }
+        .hint {
+          display: none;
+        }
+        button {
+          padding: 9px 13px;
+          font-size: 12px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -189,14 +353,33 @@
     <div id="toast"></div>
 
     <div id="hud-bottom">
-      <div class="hud-buttons">
-        <button id="toggle-mode">Land (F)</button>
-        <button id="goto-city" class="secondary">Fly to Mander City</button>
+      <div class="hud-left">
+        <div id="joystick-base" aria-label="Flight and steering thumbstick">
+          <span class="joy-arrow joy-up">▲</span>
+          <span class="joy-arrow joy-down">▼</span>
+          <span class="joy-arrow joy-left">◄</span>
+          <span class="joy-arrow joy-right">►</span>
+          <div id="joystick-knob"></div>
+        </div>
+        <div id="desktop-buttons" class="hud-buttons">
+          <button id="toggle-mode">Land (F)</button>
+          <button id="goto-city" class="secondary">Mander City</button>
+        </div>
       </div>
-      <div class="hint">
-        <kbd>Arrows</kbd> / <kbd>WASD</kbd> Move &amp; Turn ·
-        <kbd>Q</kbd>/<kbd>E</kbd> Altitude ·
-        <kbd>F</kbd> Land / Take Off
+
+      <div class="hud-right">
+        <div id="touch-right-cluster">
+          <div id="altitude-controls">
+            <button id="btn-descend" class="alt-btn" aria-label="Descend">▼</button>
+            <button id="btn-climb" class="alt-btn" aria-label="Climb">▲</button>
+          </div>
+          <div class="hud-buttons" id="touch-action-slot"></div>
+        </div>
+        <div class="hint">
+          <kbd>Arrows</kbd> / <kbd>WASD</kbd> Move &amp; Turn ·
+          <kbd>Q</kbd>/<kbd>E</kbd> Altitude ·
+          <kbd>F</kbd> Land / Take Off
+        </div>
       </div>
     </div>
 

@@ -45,3 +45,12 @@ export {
   type LandmarkDefinition,
   type PlacedLandmark,
 } from './landmarks.ts';
+
+export {
+  createHoldButton,
+  createVirtualJoystick,
+  isTouchDevice,
+  type HoldButton,
+  type VirtualJoystick,
+  type VirtualJoystickOptions,
+} from './touch.ts';

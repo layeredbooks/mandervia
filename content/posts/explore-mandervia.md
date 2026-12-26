@@ -9,6 +9,5 @@ Fly over the Baltic enclave of Mandervia, descend vertically into **Mander City*
 {{< game "explore-mandervia" "600px" >}}
 
 ### Controls
-- **Arrow keys / `WASD`:** Fly or drive and steer
-- **`Q` / `E`** (or **`Shift` / `Space`**): Descend / climb while airborne
-- **`F`** (or **Land / Take Off** button): Vertical landing into car mode, or vertical lift-off back into aircraft mode
+- **Desktop:** **Arrow keys / `WASD`** to fly or drive, **`Q` / `E`** (or **`Shift` / `Space`**) for altitude, **`F`** (or button) to Land / Take Off.
+- **Mobile / Touch:** Left **thumbstick** to fly, drive, and steer; right **▲ / ▼** buttons to climb or descend while airborne; **Land / Take Off** button to switch modes.

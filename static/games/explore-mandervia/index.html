@@ -2,10 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Explore Mandervia</title>
-    <style>*{box-sizing:border-box}html,body,#app{-webkit-user-select:none;user-select:none;background:#87c5eb;width:100%;height:100%;margin:0;padding:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;overflow:hidden}#status-panel{color:#f4f6f8;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:10;background:#121922c7;border:1px solid #ffffff24;border-radius:10px;min-width:210px;padding:10px 14px;position:absolute;top:14px;left:14px}.status-row{align-items:center;gap:8px;margin-bottom:4px;display:flex}.mode-badge{letter-spacing:.06em;text-transform:uppercase;color:#0b1926;background:#38bdf8;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;display:inline-block}.mode-badge.ground{color:#241b05;background:#f2b705}.mode-badge.transition{color:#271303;background:#fb923c}#location-label{color:#fff;font-size:14px;font-weight:700}#landmark-label{color:#cbd5e1;min-height:16px;font-size:12px}.telemetry{color:#94a3b8;font-variant-numeric:tabular-nums;margin-top:4px;font-size:11px}#minimap-wrap{z-index:10;border:2px solid #ffffff40;border-radius:10px;position:absolute;top:14px;right:14px;overflow:hidden;box-shadow:0 6px 18px #00000047}#minimap{display:block}#toast{color:#fff;opacity:0;pointer-events:none;z-index:20;background:#b91c1ce6;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;transition:opacity .2s;position:absolute;top:14px;left:50%;transform:translate(-50%)}#toast.visible{opacity:1}#hud-bottom{z-index:10;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;display:flex;position:absolute;bottom:14px;left:14px;right:14px}.hud-buttons{align-items:center;gap:8px;display:flex}button{color:#2b2118;cursor:pointer;background:#fc3;border:2px solid #2b2118;border-radius:10px;padding:9px 15px;font-size:13px;font-weight:700;transition:transform 80ms,background .15s;box-shadow:0 3px #c79100}button:active{transform:translateY(2px);box-shadow:0 1px #c79100}button.air-btn{color:#0b1926;background:#38bdf8;border-color:#0e3a52;box-shadow:0 3px #0284c7}button.secondary{color:#f1f5f9;background:#19222ed9;border-color:#ffffff38;box-shadow:0 3px #0006}.hint{color:#e2e8f0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);background:#121922c7;border-radius:8px;padding:7px 12px;font-size:12px}.hint kbd{background:#ffffff29;border-radius:4px;padding:1px 5px;font-family:ui-monospace,monospace;font-size:11px}</style>
-    <script type="module" crossorigin src="./assets/index-BSFF4eTF.js"></script>
+    <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body,#app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;background:#87c5eb;width:100%;height:100%;margin:0;padding:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;overflow:hidden}#status-panel{color:#f4f6f8;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:10;pointer-events:none;background:#121922c7;border:1px solid #ffffff24;border-radius:10px;min-width:210px;max-width:55%;padding:10px 14px;position:absolute;top:14px;left:14px}.status-row{align-items:center;gap:8px;margin-bottom:4px;display:flex}.mode-badge{letter-spacing:.06em;text-transform:uppercase;color:#0b1926;background:#38bdf8;border-radius:999px;flex-shrink:0;padding:2px 8px;font-size:11px;font-weight:800;display:inline-block}.mode-badge.ground{color:#241b05;background:#f2b705}.mode-badge.transition{color:#271303;background:#fb923c}#location-label{color:#fff;white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:700;overflow:hidden}#landmark-label{color:#cbd5e1;white-space:nowrap;text-overflow:ellipsis;min-height:16px;font-size:12px;overflow:hidden}.telemetry{color:#94a3b8;font-variant-numeric:tabular-nums;margin-top:4px;font-size:11px}#minimap-wrap{z-index:10;pointer-events:none;border:2px solid #ffffff40;border-radius:10px;position:absolute;top:14px;right:14px;overflow:hidden;box-shadow:0 6px 18px #00000047}#minimap{width:180px;height:110px;display:block}#toast{color:#fff;opacity:0;pointer-events:none;z-index:25;white-space:nowrap;background:#b91c1ceb;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;transition:opacity .2s;position:absolute;top:14px;left:50%;transform:translate(-50%)}#toast.visible{opacity:1}#hud-bottom{z-index:15;pointer-events:none;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;display:flex;position:absolute;bottom:14px;left:14px;right:14px}.hud-left,.hud-right{pointer-events:auto;align-items:flex-end;gap:10px;display:flex}.hud-buttons{align-items:center;gap:8px;display:flex}button{color:#2b2118;cursor:pointer;touch-action:none;background:#fc3;border:2px solid #2b2118;border-radius:10px;padding:9px 15px;font-size:13px;font-weight:700;transition:transform 80ms,background .15s;box-shadow:0 3px #c79100}button:active,button.pressed{transform:translateY(2px);box-shadow:0 1px #c79100}button.air-btn{color:#0b1926;background:#38bdf8;border-color:#0e3a52;box-shadow:0 3px #0284c7}button.secondary{color:#f1f5f9;background:#19222ed9;border-color:#ffffff38;box-shadow:0 3px #0006}.hint{color:#e2e8f0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);background:#121922c7;border-radius:8px;padding:7px 12px;font-size:12px}.hint kbd{background:#ffffff29;border-radius:4px;padding:1px 5px;font-family:ui-monospace,monospace;font-size:11px}#joystick-base{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);touch-action:none;background:#1219227a;border:2px solid #ffffff52;border-radius:50%;flex-shrink:0;width:120px;height:120px;display:none;position:relative;box-shadow:0 6px 20px #00000040}#joystick-base.active{background:#1219229e;border-color:#fc3}.joy-arrow{color:#ffffff61;pointer-events:none;font-size:10px;line-height:1;position:absolute}.joy-up{top:8px;left:50%;transform:translate(-50%)}.joy-down{bottom:8px;left:50%;transform:translate(-50%)}.joy-left{top:50%;left:8px;transform:translateY(-50%)}.joy-right{top:50%;right:8px;transform:translateY(-50%)}#joystick-knob{pointer-events:none;will-change:transform;background:radial-gradient(circle at 35% 35%,#ffe37a,#f2b705);border:2px solid #2b2118;border-radius:50%;width:48px;height:48px;margin-top:-24px;margin-left:-24px;position:absolute;top:50%;left:50%;box-shadow:0 3px 10px #00000059}#touch-right-cluster{flex-direction:column;align-items:flex-end;gap:8px;display:none}#altitude-controls{gap:8px;display:flex}#altitude-controls.hidden{display:none}.alt-btn{color:#f8fafc;background:#121922cc;border:2px solid #ffffff47;border-radius:10px;justify-content:center;align-items:center;width:48px;height:44px;padding:0;font-size:16px;display:flex;box-shadow:0 3px #00000073}.alt-btn.pressed{color:#0b1926;background:#38bdf8;border-color:#0e3a52}body.touch-ui #joystick-base{display:block}body.touch-ui #touch-right-cluster{display:flex}body.touch-ui .hint{display:none}body.touch-ui #hud-bottom{align-items:flex-end}body.touch-ui .hud-buttons{flex-direction:column;align-items:flex-end}@media (width<=680px){#status-panel{min-width:148px;max-width:56%;padding:7px 10px;top:10px;left:10px}#location-label{font-size:12px}#landmark-label{font-size:11px}.telemetry{font-size:10px}#minimap-wrap{top:10px;right:10px}#minimap{width:122px;height:75px}#hud-bottom{bottom:12px;left:12px;right:12px}.hint{display:none}button{padding:9px 13px;font-size:12px}}</style>
+    <script type="module" crossorigin src="./assets/index-DRLFwQ57.js"></script>
   </head>
   <body>
     <div id="app" tabindex="0"></div>
@@ -26,14 +26,33 @@
     <div id="toast"></div>
 
     <div id="hud-bottom">
-      <div class="hud-buttons">
-        <button id="toggle-mode">Land (F)</button>
-        <button id="goto-city" class="secondary">Fly to Mander City</button>
+      <div class="hud-left">
+        <div id="joystick-base" aria-label="Flight and steering thumbstick">
+          <span class="joy-arrow joy-up">▲</span>
+          <span class="joy-arrow joy-down">▼</span>
+          <span class="joy-arrow joy-left">◄</span>
+          <span class="joy-arrow joy-right">►</span>
+          <div id="joystick-knob"></div>
+        </div>
+        <div id="desktop-buttons" class="hud-buttons">
+          <button id="toggle-mode">Land (F)</button>
+          <button id="goto-city" class="secondary">Mander City</button>
+        </div>
       </div>
-      <div class="hint">
-        <kbd>Arrows</kbd> / <kbd>WASD</kbd> Move &amp; Turn ·
-        <kbd>Q</kbd>/<kbd>E</kbd> Altitude ·
-        <kbd>F</kbd> Land / Take Off
+
+      <div class="hud-right">
+        <div id="touch-right-cluster">
+          <div id="altitude-controls">
+            <button id="btn-descend" class="alt-btn" aria-label="Descend">▼</button>
+            <button id="btn-climb" class="alt-btn" aria-label="Climb">▲</button>
+          </div>
+          <div class="hud-buttons" id="touch-action-slot"></div>
+        </div>
+        <div class="hint">
+          <kbd>Arrows</kbd> / <kbd>WASD</kbd> Move &amp; Turn ·
+          <kbd>Q</kbd>/<kbd>E</kbd> Altitude ·
+          <kbd>F</kbd> Land / Take Off
+        </div>
       </div>
     </div>
 

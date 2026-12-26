@@ -2,7 +2,10 @@ import {
   addDaylightRig,
   createFollowCamera,
   createGameApp,
+  createHoldButton,
   createKeyboardInput,
+  createVirtualJoystick,
+  isTouchDevice,
   type FollowCameraProfile,
 } from '@mandervia/engine';
 import {
@@ -57,7 +60,7 @@ window.addEventListener('load', focusGame);
 container.addEventListener('pointerenter', focusGame);
 container.addEventListener('pointerdown', focusGame);
 
-// --- 4. HUD Elements & Minimap ---
+// --- 4. HUD Elements, Touch Controls & Minimap ---
 const modeBadge = document.getElementById('mode-badge')!;
 const locationLabel = document.getElementById('location-label')!;
 const landmarkLabel = document.getElementById('landmark-label')!;
@@ -65,7 +68,40 @@ const telemetryEl = document.getElementById('telemetry')!;
 const toggleModeBtn = document.getElementById('toggle-mode')!;
 const gotoCityBtn = document.getElementById('goto-city')!;
 const toastEl = document.getElementById('toast')!;
+const altitudeControlsEl = document.getElementById('altitude-controls')!;
+const desktopButtonsEl = document.getElementById('desktop-buttons')!;
+const touchActionSlotEl = document.getElementById('touch-action-slot')!;
 const minimap = createMinimap(document.getElementById('minimap') as HTMLCanvasElement);
+
+const joystick = createVirtualJoystick(
+  document.getElementById('joystick-base')!,
+  document.getElementById('joystick-knob')!
+);
+const climbBtn = createHoldButton(document.getElementById('btn-climb')!);
+const descendBtn = createHoldButton(document.getElementById('btn-descend')!);
+
+let touchUiActive = false;
+function enableTouchUi() {
+  if (touchUiActive) return;
+  touchUiActive = true;
+  document.body.classList.add('touch-ui');
+  // Move Land/Take Off & Mander City buttons into the right-hand touch cluster
+  touchActionSlotEl.appendChild(gotoCityBtn);
+  touchActionSlotEl.appendChild(toggleModeBtn);
+  desktopButtonsEl.style.display = 'none';
+}
+
+if (isTouchDevice()) {
+  enableTouchUi();
+} else {
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType === 'touch') enableTouchUi();
+    },
+    { passive: true }
+  );
+}
 
 let toastTimer: number | null = null;
 function showToast(message: string) {
@@ -80,7 +116,7 @@ function showToast(message: string) {
 function handleToggleMode() {
   const err = vehicle.toggleMode();
   if (err) showToast(err);
-  container.focus();
+  focusGame();
 }
 
 toggleModeBtn.addEventListener('click', handleToggleMode);
@@ -89,7 +125,7 @@ input.onKeyDown('KeyF', handleToggleMode);
 gotoCityBtn.addEventListener('click', () => {
   // Approach Mander City from the south over Rehmer Park & Hansa Tower
   vehicle.teleport(MANDER_CITY_BOUNDS.centerX + 4, 18, MANDER_CITY_BOUNDS.centerZ + 22, 0, 'air');
-  container.focus();
+  focusGame();
 });
 
 // Camera profiles for smooth transitions between high flight & street driving
@@ -117,7 +153,30 @@ followCamera.snap(vehicle.position, vehicle.heading, getCameraProfile());
 
 // --- 5. Main Loop ---
 app.start(({ dt, elapsed }) => {
-  vehicle.update(dt, input, allColliders);
+  // Combine keyboard + touch joystick/buttons into analog [-1, 1] controls
+  const kbThrottle =
+    (input.isAnyDown(['ArrowUp', 'KeyW']) ? 1 : 0) -
+    (input.isAnyDown(['ArrowDown', 'KeyS']) ? 1 : 0);
+  const kbSteer =
+    (input.isAnyDown(['ArrowLeft', 'KeyA']) ? 1 : 0) -
+    (input.isAnyDown(['ArrowRight', 'KeyD']) ? 1 : 0);
+  const kbVertical =
+    (input.isAnyDown(['KeyE', 'Space']) ? 1 : 0) -
+    (input.isAnyDown(['KeyQ', 'ShiftLeft', 'ShiftRight']) ? 1 : 0);
+
+  const touchVertical = (climbBtn.pressed ? 1 : 0) - (descendBtn.pressed ? 1 : 0);
+
+  vehicle.update(
+    dt,
+    {
+      throttle: kbThrottle + joystick.y,
+      // Positive steer turns left (CCW); joystick.x is positive right
+      steer: kbSteer - joystick.x,
+      vertical: kbVertical + touchVertical,
+    },
+    allColliders
+  );
+
   followCamera.update(vehicle.position, vehicle.heading, dt, getCameraProfile());
 
   // Gentle ferry motion between Port of Mander and Leiden Island
@@ -129,22 +188,27 @@ app.start(({ dt, elapsed }) => {
   );
   geography.ferry.rotation.y = Math.cos(elapsed * 0.18) >= 0 ? 1.2 : 1.2 + Math.PI;
 
-  // Update HUD text & button state
+  // Update HUD text, altitude button visibility & Land/Take Off button
+  const keySuffix = touchUiActive ? '' : ' (F)';
   if (vehicle.mode === 'air') {
     modeBadge.textContent = 'Aircraft';
     modeBadge.className = 'mode-badge';
-    toggleModeBtn.textContent = 'Land (F)';
+    toggleModeBtn.textContent = `Land${keySuffix}`;
     toggleModeBtn.className = '';
+    altitudeControlsEl.classList.remove('hidden');
   } else if (vehicle.mode === 'ground') {
     modeBadge.textContent = 'Car';
     modeBadge.className = 'mode-badge ground';
-    toggleModeBtn.textContent = 'Take Off (F)';
+    toggleModeBtn.textContent = `Take Off${keySuffix}`;
     toggleModeBtn.className = 'air-btn';
+    altitudeControlsEl.classList.add('hidden');
   } else {
     modeBadge.textContent = vehicle.mode === 'landing' ? 'Landing' : 'Take Off';
     modeBadge.className = 'mode-badge transition';
-    toggleModeBtn.textContent = vehicle.mode === 'landing' ? 'Abort / Lift (F)' : 'Lifting Off…';
+    toggleModeBtn.textContent =
+      vehicle.mode === 'landing' ? `Lift${keySuffix}` : 'Lifting Off…';
     toggleModeBtn.className = 'secondary';
+    altitudeControlsEl.classList.add('hidden');
   }
 
   const px = vehicle.position.x;
@@ -159,7 +223,7 @@ app.start(({ dt, elapsed }) => {
   } else if (vehicle.mode === 'air') {
     landmarkLabel.textContent = 'Fly northeast to explore Mander City';
   } else {
-    landmarkLabel.textContent = 'Press F to take off';
+    landmarkLabel.textContent = touchUiActive ? 'Tap Take Off to fly' : 'Press F to take off';
   }
 
   const altMeters = Math.max(0, Math.round((vehicle.position.y - 0.22) * 3));

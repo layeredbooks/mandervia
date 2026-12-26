@@ -3,11 +3,19 @@ import {
   createMatteMaterial,
   resolveCircleBoxCollisions,
   type BoxCollider2D,
-  type KeyboardInput,
 } from '@mandervia/engine';
 import { WORLD_BOUNDS, isOnLand } from './world/geography.ts';
 
 export type VehicleMode = 'air' | 'landing' | 'ground' | 'taking-off';
+
+export interface VehicleControlsInput {
+  /** Forward/reverse throttle in [-1, 1] */
+  throttle: number;
+  /** Steering in [-1, 1] (+1 turns left / CCW, -1 turns right / CW) */
+  steer: number;
+  /** Vertical climb/descend in [-1, 1] (+1 climbs, -1 descends) */
+  vertical: number;
+}
 
 export interface VehicleState {
   readonly group: THREE.Group;
@@ -20,7 +28,7 @@ export interface VehicleState {
   teleport(x: number, y: number, z: number, heading: number, mode: VehicleMode): void;
   update(
     dt: number,
-    input: KeyboardInput,
+    controls: VehicleControlsInput,
     colliders: readonly BoxCollider2D[]
   ): void;
 }
@@ -231,23 +239,17 @@ export function createVehicle(scene: THREE.Scene): VehicleState {
       syncTransform();
     },
 
-    update(dt, input, colliders) {
-      const forward = input.isAnyDown(['ArrowUp', 'KeyW']) ? 1 : 0;
-      const backward = input.isAnyDown(['ArrowDown', 'KeyS']) ? 1 : 0;
-      const turnLeft = input.isAnyDown(['ArrowLeft', 'KeyA']) ? 1 : 0;
-      const turnRight = input.isAnyDown(['ArrowRight', 'KeyD']) ? 1 : 0;
-      const climb = input.isAnyDown(['KeyE', 'Space']) ? 1 : 0;
-      const descend = input.isAnyDown(['KeyQ', 'ShiftLeft', 'ShiftRight']) ? 1 : 0;
-
-      const throttle = forward - backward;
-      const steer = turnLeft - turnRight;
+    update(dt, controls, colliders) {
+      const throttle = Math.max(-1, Math.min(1, controls.throttle));
+      const steer = Math.max(-1, Math.min(1, controls.steer));
+      const vertical = Math.max(-1, Math.min(1, controls.vertical));
 
       if (mode === 'air') {
         // Scale top speed gently with altitude so high flight covers Mandervia quickly
         const altFactor = 1 + (position.y - AIR_MIN_ALT) / 38;
         const maxAirSpeed = 24 * altFactor;
         const targetSpeed =
-          throttle > 0 ? maxAirSpeed : throttle < 0 ? -maxAirSpeed * 0.45 : 0;
+          throttle >= 0 ? maxAirSpeed * throttle : maxAirSpeed * 0.45 * throttle;
 
         speed += (targetSpeed - speed) * Math.min(1, dt * 3.2);
         heading += steer * 1.85 * dt;
@@ -261,7 +263,7 @@ export function createVehicle(scene: THREE.Scene): VehicleState {
         const vSpeed = 16;
         position.y = Math.max(
           AIR_MIN_ALT,
-          Math.min(AIR_MAX_ALT, position.y + (climb - descend) * vSpeed * dt)
+          Math.min(AIR_MAX_ALT, position.y + vertical * vSpeed * dt)
         );
 
         // Soft world boundary clamp
@@ -307,7 +309,7 @@ export function createVehicle(scene: THREE.Scene): VehicleState {
       } else if (mode === 'ground') {
         const maxCarSpeed = 14.5;
         const targetSpeed =
-          throttle > 0 ? maxCarSpeed : throttle < 0 ? -maxCarSpeed * 0.5 : 0;
+          throttle >= 0 ? maxCarSpeed * throttle : maxCarSpeed * 0.5 * throttle;
 
         speed += (targetSpeed - speed) * Math.min(1, dt * 5.0);
 
