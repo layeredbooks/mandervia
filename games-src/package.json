@@ -1,0 +1,21 @@
+{
+  "name": "mandervia-games",
+  "private": true,
+  "workspaces": [
+    "engine",
+    "games/*"
+  ],
+  "scripts": {
+    "build:all": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "site": "../serve.sh"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3"
+  }
+}
