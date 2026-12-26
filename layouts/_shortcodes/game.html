@@ -7,6 +7,8 @@
     title="{{ $name }}"
     loading="lazy"
     allowfullscreen
+    onload="this.contentWindow && this.contentWindow.focus()"
+    onmouseenter="this.contentWindow && this.contentWindow.focus()"
     style="width: 100%; height: {{ $height }}; border: 1px solid var(--border); border-radius: 8px; display: block; background: var(--entry);"
   ></iframe>
 </div>

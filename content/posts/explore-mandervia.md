@@ -4,7 +4,7 @@ date: 2026-12-26
 draft: false
 ---
 
-Fly over the Baltic enclave of Mandervia, descend vertically into **Mander City**, and drive along its streets past **Rehmer Park**, **Hansa Tower**, **Magdalen Church**, and the **Port of Mander**. Click inside the viewport to focus keyboard controls.
+Fly over the Baltic enclave of Mandervia, descend vertically into **Mander City**, and drive along its streets past **Rehmer Park**, **Hansa Tower**, **Magdalen Church**, and the **Port of Mander**.
 
 {{< game "explore-mandervia" "600px" >}}
 

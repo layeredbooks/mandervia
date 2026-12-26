@@ -47,8 +47,15 @@ const vehicle = createVehicle(app.scene);
 const followCamera = createFollowCamera(app.camera);
 const input = createKeyboardInput(window);
 
-// Ensure clicking the canvas focuses keyboard controls inside Hugo iframe
-container.addEventListener('pointerdown', () => container.focus());
+// Auto-focus keyboard controls on load, hover, and click inside Hugo iframe
+const focusGame = () => {
+  window.focus();
+  container.focus({ preventScroll: true });
+};
+focusGame();
+window.addEventListener('load', focusGame);
+container.addEventListener('pointerenter', focusGame);
+container.addEventListener('pointerdown', focusGame);
 
 // --- 4. HUD Elements & Minimap ---
 const modeBadge = document.getElementById('mode-badge')!;
