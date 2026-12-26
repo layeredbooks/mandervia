@@ -26,3 +26,22 @@ export {
   loadGLTFModel,
   type LoadGLTFOptions,
 } from './assets.ts';
+
+export {
+  createKeyboardInput,
+  type KeyboardInput,
+} from './input.ts';
+
+export {
+  createFollowCamera,
+  type FollowCamera,
+  type FollowCameraProfile,
+} from './camera.ts';
+
+export {
+  placeLandmark,
+  resolveCircleBoxCollisions,
+  type BoxCollider2D,
+  type LandmarkDefinition,
+  type PlacedLandmark,
+} from './landmarks.ts';

@@ -1,0 +1,355 @@
+import {
+  THREE,
+  createMatteMaterial,
+  resolveCircleBoxCollisions,
+  type BoxCollider2D,
+  type KeyboardInput,
+} from '@mandervia/engine';
+import { WORLD_BOUNDS, isOnLand } from './world/geography.ts';
+
+export type VehicleMode = 'air' | 'landing' | 'ground' | 'taking-off';
+
+export interface VehicleState {
+  readonly group: THREE.Group;
+  readonly targetRing: THREE.Mesh;
+  readonly position: THREE.Vector3;
+  heading: number; // radians; 0 faces -Z, positive turns left (CCW)
+  speed: number;
+  mode: VehicleMode;
+  toggleMode(): string | null; // returns optional feedback message if blocked
+  teleport(x: number, y: number, z: number, heading: number, mode: VehicleMode): void;
+  update(
+    dt: number,
+    input: KeyboardInput,
+    colliders: readonly BoxCollider2D[]
+  ): void;
+}
+
+const AIR_MIN_ALT = 4.0;
+const AIR_MAX_ALT = 65.0;
+const TAKEOFF_ALT = 13.0;
+const GROUND_Y = 0.22;
+const VEHICLE_RADIUS = 0.95;
+
+export function createVehicle(scene: THREE.Scene): VehicleState {
+  const root = new THREE.Group();
+  root.name = 'vtol-cruiser';
+
+  // Visual sub-group so we can pitch/bank smoothly without disturbing heading
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const hullMat = createMatteMaterial(0xf2b705, { roughness: 0.4, metalness: 0.2 });
+  const cabinMat = createMatteMaterial(0x223344, { roughness: 0.25, metalness: 0.5 });
+  const wingMat = createMatteMaterial(0xe4eaf0, { roughness: 0.4, metalness: 0.35 });
+  const wheelMat = createMatteMaterial(0x25282e, { roughness: 0.9 });
+  const rotorMat = createMatteMaterial(0x1b222c, { roughness: 0.5, metalness: 0.4 });
+
+  // Main chassis (oriented along -Z forward)
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 2.05), hullMat);
+  chassis.position.y = 0.34;
+  chassis.castShadow = true;
+  bodyPivot.add(chassis);
+
+  // Tapered canopy
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.34, 1.1), cabinMat);
+  canopy.position.set(0, 0.66, 0.05);
+  canopy.castShadow = true;
+  bodyPivot.add(canopy);
+
+  // Subtle glowing headlights on front (-Z)
+  const lightMat = new THREE.MeshStandardMaterial({
+    color: 0xfff8d6,
+    emissive: 0xffe484,
+    emissiveIntensity: 0.9,
+  });
+  for (const sx of [-0.36, 0.36]) {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.08), lightMat);
+    lamp.position.set(sx, 0.36, -1.03);
+    bodyPivot.add(lamp);
+  }
+
+  // Wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.16, 12);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const wheelOffsets: [number, number][] = [
+    [-0.6, -0.62],
+    [0.6, -0.62],
+    [-0.6, 0.62],
+    [0.6, 0.62],
+  ];
+  for (const [wx, wz] of wheelOffsets) {
+    const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+    wheel.position.set(wx, 0.22, wz);
+    wheel.castShadow = true;
+    bodyPivot.add(wheel);
+  }
+
+  // Fold-out VTOL wings + rotors
+  const leftWing = new THREE.Group();
+  const rightWing = new THREE.Group();
+  leftWing.position.set(-0.58, 0.44, 0.05);
+  rightWing.position.set(0.58, 0.44, 0.05);
+
+  const wingGeo = new THREE.BoxGeometry(1.15, 0.08, 0.62);
+  const lwMesh = new THREE.Mesh(wingGeo, wingMat);
+  lwMesh.position.x = -0.58;
+  lwMesh.castShadow = true;
+  leftWing.add(lwMesh);
+
+  const rwMesh = new THREE.Mesh(wingGeo, wingMat);
+  rwMesh.position.x = 0.58;
+  rwMesh.castShadow = true;
+  rightWing.add(rwMesh);
+
+  // Wingtip VTOL rotors
+  const rotors: THREE.Mesh[] = [];
+  const makeRotor = () => {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.1), rotorMat);
+    rotors.push(blade);
+    return blade;
+  };
+
+  const leftRotor = makeRotor();
+  leftRotor.position.set(-1.05, 0.12, 0);
+  leftWing.add(leftRotor);
+
+  const rightRotor = makeRotor();
+  rightRotor.position.set(1.05, 0.12, 0);
+  rightWing.add(rightRotor);
+
+  const tailRotor = makeRotor();
+  tailRotor.position.set(0, 0.65, 0.98);
+  tailRotor.scale.setScalar(0.7);
+  bodyPivot.add(tailRotor);
+
+  bodyPivot.add(leftWing, rightWing);
+  scene.add(root);
+
+  // Landing reticle ring projected onto the ground directly below when airborne
+  const targetRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.0, 1.45, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xffe066,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.78,
+    })
+  );
+  targetRing.rotation.x = -Math.PI / 2;
+  targetRing.position.y = 0.14;
+  scene.add(targetRing);
+
+  const position = new THREE.Vector3(-4, 42, 16);
+  let heading = -0.95; // Initially aimed toward Mander City (northeast)
+  let speed = 0;
+  let mode: VehicleMode = 'air';
+  let wingDeploy = 1; // 1 = extended (air), 0 = folded (car)
+  let visualRoll = 0;
+  let visualPitch = 0;
+  const landingSpot = new THREE.Vector3();
+
+  const syncTransform = () => {
+    root.position.copy(position);
+    root.rotation.y = heading;
+    bodyPivot.rotation.z = visualRoll;
+    bodyPivot.rotation.x = visualPitch;
+
+    // Fold wings upward/inward when transitioning to car mode
+    leftWing.scale.x = 0.15 + wingDeploy * 0.85;
+    rightWing.scale.x = 0.15 + wingDeploy * 0.85;
+    leftWing.visible = wingDeploy > 0.08;
+    rightWing.visible = wingDeploy > 0.08;
+    tailRotor.visible = wingDeploy > 0.08;
+
+    const airborne = mode !== 'ground';
+    targetRing.visible = airborne;
+    if (airborne) {
+      targetRing.position.set(position.x, 0.16, position.z);
+      const canLandHere = isOnLand(position.x, position.z);
+      (targetRing.material as THREE.MeshBasicMaterial).color.setHex(
+        canLandHere ? 0xffe066 : 0xff595e
+      );
+      const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.08;
+      targetRing.scale.setScalar(pulse);
+    }
+  };
+
+  syncTransform();
+
+  return {
+    group: root,
+    targetRing,
+    position,
+    get heading() {
+      return heading;
+    },
+    set heading(v: number) {
+      heading = v;
+    },
+    get speed() {
+      return speed;
+    },
+    set speed(v: number) {
+      speed = v;
+    },
+    get mode() {
+      return mode;
+    },
+    set mode(v: VehicleMode) {
+      mode = v;
+    },
+
+    toggleMode() {
+      if (mode === 'air') {
+        if (!isOnLand(position.x, position.z)) {
+          return 'Fly over land or Mander City to land.';
+        }
+        landingSpot.set(position.x, GROUND_Y, position.z);
+        mode = 'landing';
+        return null;
+      }
+      if (mode === 'ground') {
+        mode = 'taking-off';
+        return null;
+      }
+      if (mode === 'landing') {
+        mode = 'taking-off';
+        return null;
+      }
+      return null;
+    },
+
+    teleport(x, y, z, newHeading, newMode) {
+      position.set(x, y, z);
+      heading = newHeading;
+      speed = 0;
+      mode = newMode;
+      wingDeploy = newMode === 'ground' ? 0 : 1;
+      visualRoll = 0;
+      visualPitch = 0;
+      syncTransform();
+    },
+
+    update(dt, input, colliders) {
+      const forward = input.isAnyDown(['ArrowUp', 'KeyW']) ? 1 : 0;
+      const backward = input.isAnyDown(['ArrowDown', 'KeyS']) ? 1 : 0;
+      const turnLeft = input.isAnyDown(['ArrowLeft', 'KeyA']) ? 1 : 0;
+      const turnRight = input.isAnyDown(['ArrowRight', 'KeyD']) ? 1 : 0;
+      const climb = input.isAnyDown(['KeyE', 'Space']) ? 1 : 0;
+      const descend = input.isAnyDown(['KeyQ', 'ShiftLeft', 'ShiftRight']) ? 1 : 0;
+
+      const throttle = forward - backward;
+      const steer = turnLeft - turnRight;
+
+      if (mode === 'air') {
+        // Scale top speed gently with altitude so high flight covers Mandervia quickly
+        const altFactor = 1 + (position.y - AIR_MIN_ALT) / 38;
+        const maxAirSpeed = 24 * altFactor;
+        const targetSpeed =
+          throttle > 0 ? maxAirSpeed : throttle < 0 ? -maxAirSpeed * 0.45 : 0;
+
+        speed += (targetSpeed - speed) * Math.min(1, dt * 3.2);
+        heading += steer * 1.85 * dt;
+
+        const fx = -Math.sin(heading);
+        const fz = -Math.cos(heading);
+        position.x += fx * speed * dt;
+        position.z += fz * speed * dt;
+
+        // Vertical climb/descend
+        const vSpeed = 16;
+        position.y = Math.max(
+          AIR_MIN_ALT,
+          Math.min(AIR_MAX_ALT, position.y + (climb - descend) * vSpeed * dt)
+        );
+
+        // Soft world boundary clamp
+        position.x = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, position.x));
+        position.z = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, position.z));
+
+        wingDeploy = Math.min(1, wingDeploy + dt * 3);
+        const targetRoll = steer * 0.32;
+        const targetPitch = -throttle * 0.1;
+        visualRoll += (targetRoll - visualRoll) * Math.min(1, dt * 6);
+        visualPitch += (targetPitch - visualPitch) * Math.min(1, dt * 6);
+      } else if (mode === 'landing') {
+        // Nudge away from any building roof while descending vertically
+        resolveCircleBoxCollisions(landingSpot, VEHICLE_RADIUS + 0.35, colliders);
+        position.x += (landingSpot.x - position.x) * Math.min(1, dt * 6);
+        position.z += (landingSpot.z - position.z) * Math.min(1, dt * 6);
+
+        const descentRate = Math.max(10, (position.y - GROUND_Y) * 2.2);
+        position.y = Math.max(GROUND_Y, position.y - descentRate * dt);
+        speed *= Math.max(0, 1 - dt * 5);
+
+        visualRoll += (0 - visualRoll) * Math.min(1, dt * 8);
+        visualPitch += (0 - visualPitch) * Math.min(1, dt * 8);
+
+        if (position.y <= GROUND_Y + 0.05) {
+          position.y = GROUND_Y;
+          speed = 0;
+          mode = 'ground';
+        }
+      } else if (mode === 'taking-off') {
+        wingDeploy = Math.min(1, wingDeploy + dt * 3.5);
+        const climbRate = Math.max(9, (TAKEOFF_ALT - position.y) * 2.2);
+        position.y = Math.min(TAKEOFF_ALT, position.y + climbRate * dt);
+        speed *= Math.max(0, 1 - dt * 4);
+
+        visualRoll += (0 - visualRoll) * Math.min(1, dt * 8);
+        visualPitch += (0 - visualPitch) * Math.min(1, dt * 8);
+
+        if (position.y >= TAKEOFF_ALT - 0.15) {
+          position.y = TAKEOFF_ALT;
+          mode = 'air';
+        }
+      } else if (mode === 'ground') {
+        const maxCarSpeed = 14.5;
+        const targetSpeed =
+          throttle > 0 ? maxCarSpeed : throttle < 0 ? -maxCarSpeed * 0.5 : 0;
+
+        speed += (targetSpeed - speed) * Math.min(1, dt * 5.0);
+
+        // Car-like steering (reverses when backing up; gentle turn when nearly stopped)
+        const dirSign = speed < -0.4 ? -1 : 1;
+        const steerScale = Math.abs(speed) > 0.4 ? 1.0 : 0.65;
+        heading += steer * dirSign * 2.15 * steerScale * dt;
+
+        const prevX = position.x;
+        const prevZ = position.z;
+
+        const fx = -Math.sin(heading);
+        const fz = -Math.cos(heading);
+        position.x += fx * speed * dt;
+        position.z += fz * speed * dt;
+        position.y = GROUND_Y;
+
+        // Prevent driving into buildings
+        const hitBuilding = resolveCircleBoxCollisions(position, VEHICLE_RADIUS, colliders);
+        if (hitBuilding) {
+          speed *= 0.6;
+        }
+
+        // Prevent driving off land into the sea or lagoons
+        if (!isOnLand(position.x, position.z)) {
+          position.x = prevX;
+          position.z = prevZ;
+          speed *= -0.2;
+        }
+
+        wingDeploy = Math.max(0, wingDeploy - dt * 3.5);
+        visualRoll += (0 - visualRoll) * Math.min(1, dt * 10);
+        visualPitch += (0 - visualPitch) * Math.min(1, dt * 10);
+      }
+
+      // Spin rotors proportional to wing deployment
+      const rotorSpeed = wingDeploy > 0.05 ? 24 * wingDeploy : 0;
+      for (const r of rotors) {
+        r.rotation.y += rotorSpeed * dt;
+      }
+
+      syncTransform();
+    },
+  };
+}
