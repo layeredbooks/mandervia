@@ -16,6 +16,9 @@ import {
 } from './world/geography.ts';
 import { buildManderCity } from './world/manderCity.ts';
 import { updateMapLabels } from './world/labels.ts';
+import { CHARACTERS } from './data/characters.ts';
+import { createCharacterSystem } from './world/characters.ts';
+import { createQuizController } from './quiz.ts';
 import { createVehicle } from './vehicle.ts';
 import { createMinimap } from './minimap.ts';
 
@@ -46,9 +49,10 @@ const { sunLight } = addDaylightRig(app.scene, {
 sunLight.target.position.set(MANDER_CITY_BOUNDS.centerX, 0, MANDER_CITY_BOUNDS.centerZ);
 app.scene.add(sunLight.target);
 
-// --- 2. World & Mander City ---
+// --- 2. World, Mander City & Ghostly Book Characters ---
 const geography = buildManderviaGeography(app.scene);
 const manderCity = buildManderCity(app.scene);
+const characterSystem = createCharacterSystem(app.scene, CHARACTERS);
 const allColliders = [...geography.colliders, ...manderCity.colliders];
 const allLabels = [...geography.labels, ...manderCity.labels];
 
@@ -59,9 +63,13 @@ const input = createKeyboardInput(window);
 
 // Auto-focus keyboard controls on load, hover, and click inside Hugo iframe
 const focusGame = () => {
+  if (quiz.isModalOpen()) return;
   window.focus();
   container.focus({ preventScroll: true });
 };
+
+const quiz = createQuizController(CHARACTERS, characterSystem, focusGame);
+
 focusGame();
 window.addEventListener('load', focusGame);
 container.addEventListener('pointerenter', focusGame);
@@ -92,7 +100,6 @@ function enableTouchUi() {
   if (touchUiActive) return;
   touchUiActive = true;
   document.body.classList.add('touch-ui');
-  // Move Land/Take Off & Mander City buttons into the right-hand touch cluster
   touchActionSlotEl.appendChild(gotoCityBtn);
   touchActionSlotEl.appendChild(toggleModeBtn);
   desktopButtonsEl.style.display = 'none';
@@ -121,6 +128,7 @@ function showToast(message: string) {
 }
 
 function handleToggleMode() {
+  if (quiz.isModalOpen()) return;
   const err = vehicle.toggleMode();
   if (err) showToast(err);
   focusGame();
@@ -129,8 +137,20 @@ function handleToggleMode() {
 toggleModeBtn.addEventListener('click', handleToggleMode);
 input.onKeyDown('KeyF', handleToggleMode);
 
+// Press E (on ground) or Enter near a materialized character to talk
+input.onKeyDown('KeyE', () => {
+  if (vehicle.mode === 'ground' && !quiz.isModalOpen()) {
+    quiz.tryOpenNearby();
+  }
+});
+input.onKeyDown('Enter', () => {
+  if (!quiz.isModalOpen()) {
+    quiz.tryOpenNearby();
+  }
+});
+
 gotoCityBtn.addEventListener('click', () => {
-  // Approach Mander City from the south over Rehmer Park & Hansa Tower
+  if (quiz.isModalOpen()) return;
   vehicle.teleport(MANDER_CITY_BOUNDS.centerX + 4, 18, MANDER_CITY_BOUNDS.centerZ + 22, 0, 'air');
   focusGame();
 });
@@ -160,32 +180,39 @@ followCamera.snap(vehicle.position, vehicle.heading, getCameraProfile());
 
 // --- 5. Main Loop ---
 app.start(({ dt, elapsed }) => {
-  // Combine keyboard + touch joystick/buttons into analog [-1, 1] controls
-  const kbThrottle =
-    (input.isAnyDown(['ArrowUp', 'KeyW']) ? 1 : 0) -
-    (input.isAnyDown(['ArrowDown', 'KeyS']) ? 1 : 0);
-  const kbSteer =
-    (input.isAnyDown(['ArrowLeft', 'KeyA']) ? 1 : 0) -
-    (input.isAnyDown(['ArrowRight', 'KeyD']) ? 1 : 0);
-  const kbVertical =
-    (input.isAnyDown(['KeyE', 'Space']) ? 1 : 0) -
-    (input.isAnyDown(['KeyQ', 'ShiftLeft', 'ShiftRight']) ? 1 : 0);
+  const modalOpen = quiz.isModalOpen();
 
-  const touchVertical = (climbBtn.pressed ? 1 : 0) - (descendBtn.pressed ? 1 : 0);
+  if (!modalOpen) {
+    const kbThrottle =
+      (input.isAnyDown(['ArrowUp', 'KeyW']) ? 1 : 0) -
+      (input.isAnyDown(['ArrowDown', 'KeyS']) ? 1 : 0);
+    const kbSteer =
+      (input.isAnyDown(['ArrowLeft', 'KeyA']) ? 1 : 0) -
+      (input.isAnyDown(['ArrowRight', 'KeyD']) ? 1 : 0);
+    const kbVertical =
+      (input.isAnyDown(['KeyE', 'Space']) ? 1 : 0) -
+      (input.isAnyDown(['KeyQ', 'ShiftLeft', 'ShiftRight']) ? 1 : 0);
 
-  vehicle.update(
-    dt,
-    {
-      throttle: kbThrottle + joystick.y,
-      // Positive steer turns left (CCW); joystick.x is positive right
-      steer: kbSteer - joystick.x,
-      vertical: kbVertical + touchVertical,
-    },
-    allColliders
-  );
+    const touchVertical = (climbBtn.pressed ? 1 : 0) - (descendBtn.pressed ? 1 : 0);
 
+    vehicle.update(
+      dt,
+      {
+        throttle: kbThrottle + joystick.y,
+        steer: kbSteer - joystick.x,
+        vertical: kbVertical + touchVertical,
+      },
+      allColliders
+    );
+  }
+
+  const isAirborne = vehicle.mode !== 'ground';
   followCamera.update(vehicle.position, vehicle.heading, dt, getCameraProfile());
-  updateMapLabels(allLabels, vehicle.position, vehicle.mode !== 'ground', dt);
+  updateMapLabels(allLabels, vehicle.position, isAirborne, dt);
+
+  // Update ghostly book characters & proximity talk prompt
+  const nearbyChar = characterSystem.update(vehicle.position, isAirborne, dt, elapsed);
+  quiz.setNearbyCharacter(nearbyChar, touchUiActive);
 
   // Gentle ferry motion between Port of Mander and Leiden Island
   const ferryT = (Math.sin(elapsed * 0.18) + 1) * 0.5;

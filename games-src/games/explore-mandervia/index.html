@@ -27,16 +27,15 @@
         position: absolute;
         top: 14px;
         left: 14px;
-        background: rgba(18, 25, 34, 0.78);
+        background: rgba(18, 25, 34, 0.8);
         color: #f4f6f8;
         padding: 10px 14px;
         border-radius: 10px;
         backdrop-filter: blur(6px);
         border: 1px solid rgba(255, 255, 255, 0.14);
-        min-width: 210px;
-        max-width: 55%;
+        min-width: 220px;
+        max-width: 58%;
         z-index: 10;
-        pointer-events: none;
       }
       .status-row {
         display: flex;
@@ -86,6 +85,34 @@
         color: #94a3b8;
         font-variant-numeric: tabular-nums;
       }
+      .quiz-row {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      #quiz-hud {
+        font-size: 11px;
+        font-weight: 700;
+        color: #fde68a;
+        font-variant-numeric: tabular-nums;
+      }
+      #open-scoreboard {
+        padding: 3px 8px;
+        font-size: 11px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.12);
+        color: #f8fafc;
+        box-shadow: none;
+      }
+      #open-scoreboard:active {
+        transform: none;
+        background: rgba(255, 255, 255, 0.22);
+      }
 
       #minimap-wrap {
         position: absolute;
@@ -123,6 +150,33 @@
       }
       #toast.visible {
         opacity: 1;
+      }
+
+      /* --- Ghost Character Talk Prompt --- */
+      #talk-prompt {
+        position: absolute;
+        bottom: 76px;
+        left: 50%;
+        transform: translateX(-50%) translateY(10px);
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8f0dc, #efe1bc);
+        color: #261c12;
+        border: 2px solid #5c4b37;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+        font-family: Georgia, 'Times New Roman', serif;
+        font-weight: 700;
+        font-size: 14px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s ease, transform 0.22s ease;
+        z-index: 18;
+        white-space: nowrap;
+      }
+      #talk-prompt.visible {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateX(-50%) translateY(0);
       }
 
       /* --- Desktop Bottom HUD --- */
@@ -276,6 +330,277 @@
         border-color: #0e3a52;
       }
 
+      /* --- Pub-Quiz & Scoreboard Modals --- */
+      .modal-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(16, 22, 30, 0.62);
+        backdrop-filter: blur(4px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 40;
+      }
+      .modal-overlay.open {
+        display: flex;
+      }
+      .modal-card {
+        width: 100%;
+        max-width: 480px;
+        max-height: 92%;
+        overflow-y: auto;
+        background: #f6edd8;
+        color: #241b12;
+        border: 2px solid #5a4a38;
+        border-radius: 14px;
+        padding: 18px 20px;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.4);
+        user-select: text;
+        -webkit-user-select: text;
+        touch-action: pan-y;
+      }
+      .modal-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .avatar-badge {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff8ea;
+        font-family: Georgia, serif;
+        font-weight: 700;
+        font-size: 16px;
+        border: 2px solid #2b2118;
+        flex-shrink: 0;
+      }
+      .modal-title-wrap {
+        flex: 1;
+        min-width: 0;
+      }
+      .modal-title {
+        margin: 0;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 18px;
+        color: #241b12;
+      }
+      .modal-sub {
+        font-size: 12px;
+        color: #6b5b49;
+      }
+      .modal-close {
+        padding: 4px 10px;
+        font-size: 16px;
+        background: transparent;
+        color: #5a4a38;
+        border: 1px solid #c5b497;
+        box-shadow: none;
+        border-radius: 8px;
+      }
+      .modal-close:active {
+        transform: none;
+      }
+      .dialog-greeting {
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        background: rgba(255, 252, 244, 0.72);
+        border-left: 3px solid #a8553e;
+        border-radius: 0 8px 8px 0;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-style: italic;
+        font-size: 13.5px;
+        line-height: 1.48;
+      }
+      .dialog-category {
+        display: inline-block;
+        margin-bottom: 6px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .dialog-category.general {
+        background: #dbeafe;
+        color: #1e40af;
+        border: 1px solid #93c5fd;
+      }
+      .dialog-category.book {
+        background: #f5d8c8;
+        color: #7c2d12;
+        border: 1px solid #d48a6a;
+      }
+      .dialog-question {
+        margin: 0 0 10px;
+        font-weight: 700;
+        font-size: 14px;
+        line-height: 1.4;
+      }
+      .quiz-options {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .quiz-option {
+        text-align: left;
+        padding: 10px 12px;
+        background: #fffaf0;
+        color: #241b12;
+        border: 1.5px solid #b5a387;
+        border-radius: 8px;
+        font-size: 13.5px;
+        font-weight: 600;
+        box-shadow: none;
+      }
+      .quiz-option:hover:not(:disabled) {
+        background: #f0e3c6;
+        border-color: #5a4a38;
+      }
+      .quiz-option:disabled {
+        cursor: default;
+      }
+      .quiz-option.is-correct {
+        background: #d8f3dc;
+        border-color: #2d6a4f;
+        color: #1b4332;
+      }
+      .quiz-option.is-wrong {
+        background: #fde2e1;
+        border-color: #b91c1c;
+        color: #7f1d1d;
+      }
+      .dialog-feedback {
+        display: none;
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .dialog-feedback.visible {
+        display: block;
+      }
+      .dialog-feedback.correct {
+        background: #d8f3dc;
+        color: #1b4332;
+        border: 1px solid #52b788;
+      }
+      .dialog-feedback.wrong {
+        background: #fbe8d8;
+        color: #6b2e1e;
+        border: 1px solid #d48a6a;
+      }
+      .modal-actions {
+        margin-top: 14px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
+      /* --- Scoreboard Specific --- */
+      .score-summary {
+        font-weight: 700;
+        font-size: 15px;
+        margin: 0 0 10px;
+      }
+      .roster-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+      .roster-pill {
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+      }
+      .roster-pill.correct {
+        background: #d8f3dc;
+        color: #1b4332;
+      }
+      .roster-pill.missed {
+        background: #fde2e1;
+        color: #7f1d1d;
+      }
+      .roster-pill.unknown {
+        background: rgba(90, 74, 56, 0.12);
+        color: #6b5b49;
+      }
+      .save-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .save-row input {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1.5px solid #b5a387;
+        background: #fffcf5;
+        font-size: 13px;
+        color: #241b12;
+      }
+      .save-msg {
+        font-size: 12px;
+        color: #2d6a4f;
+        min-height: 16px;
+        margin-bottom: 10px;
+      }
+      .scores-heading {
+        margin: 6px 0;
+        font-size: 13px;
+        font-weight: 700;
+        color: #5a4a38;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      #high-scores-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      #high-scores-list li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        background: rgba(255, 252, 244, 0.78);
+        border-radius: 7px;
+        font-size: 12.5px;
+      }
+      #high-scores-list li.empty-scores {
+        color: #6b5b49;
+        font-style: italic;
+      }
+      #high-scores-list .rank {
+        font-weight: 800;
+        color: #a8553e;
+        width: 24px;
+      }
+      #high-scores-list .player {
+        font-weight: 700;
+        flex: 1;
+      }
+      #high-scores-list .pts {
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      #high-scores-list .meta {
+        font-size: 11px;
+        color: #6b5b49;
+      }
+
       /* --- Touch & Narrow Mobile Layout --- */
       body.touch-ui #joystick-base {
         display: block;
@@ -293,14 +618,17 @@
         flex-direction: column;
         align-items: flex-end;
       }
+      body.touch-ui #talk-prompt {
+        bottom: 146px;
+      }
 
       @media (max-width: 680px) {
         #status-panel {
           top: 10px;
           left: 10px;
           padding: 7px 10px;
-          min-width: 148px;
-          max-width: 56%;
+          min-width: 155px;
+          max-width: 58%;
         }
         #location-label {
           font-size: 12px;
@@ -316,8 +644,8 @@
           right: 10px;
         }
         #minimap {
-          width: 122px;
-          height: 75px;
+          width: 120px;
+          height: 74px;
         }
         #hud-bottom {
           bottom: 12px;
@@ -343,7 +671,11 @@
         <span id="location-label">Mandervia</span>
       </div>
       <div id="landmark-label">Fly northeast toward Mander City</div>
-      <div id="telemetry" class="telemetry">ALT 42 m · SPD 0</div>
+      <div id="telemetry" class="telemetry">ALT 125 m · SPD 0</div>
+      <div class="quiz-row">
+        <span id="quiz-hud">Quiz: 0 pts · 0/8 met</span>
+        <button id="open-scoreboard" type="button">Scoreboard</button>
+      </div>
     </div>
 
     <div id="minimap-wrap">
@@ -351,6 +683,8 @@
     </div>
 
     <div id="toast"></div>
+
+    <button id="talk-prompt" type="button">Talk</button>
 
     <div id="hud-bottom">
       <div class="hud-left">
@@ -378,7 +712,55 @@
         <div class="hint">
           <kbd>Arrows</kbd> / <kbd>WASD</kbd> Move &amp; Turn ·
           <kbd>Q</kbd>/<kbd>E</kbd> Altitude ·
-          <kbd>F</kbd> Land / Take Off
+          <kbd>F</kbd> Land / Take Off ·
+          <kbd>E</kbd> Talk
+        </div>
+      </div>
+    </div>
+
+    <!-- Character Pub-Quiz Dialog -->
+    <div id="dialog-overlay" class="modal-overlay" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div id="dialog-badge" class="avatar-badge">AC</div>
+          <div class="modal-title-wrap">
+            <h2 id="dialog-name" class="modal-title">Character</h2>
+            <div id="dialog-meta" class="modal-sub">Role · Location</div>
+          </div>
+          <button id="dialog-close" class="modal-close" type="button" aria-label="Close">×</button>
+        </div>
+        <p id="dialog-greeting" class="dialog-greeting"></p>
+        <span id="dialog-category" class="dialog-category"></span>
+        <p id="dialog-question" class="dialog-question"></p>
+        <div id="dialog-options" class="quiz-options"></div>
+        <div id="dialog-feedback" class="dialog-feedback"></div>
+        <div class="modal-actions">
+          <button id="dialog-continue" type="button">Continue Exploring</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local Scoreboard Modal -->
+    <div id="score-overlay" class="modal-overlay" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <h2 class="modal-title">Mandervia Pub-Quiz Scoreboard</h2>
+            <div class="modal-sub">Explore Mander City &amp; Leiden Island to encounter characters from Unreliable Machines</div>
+          </div>
+          <button id="score-close" class="modal-close" type="button" aria-label="Close">×</button>
+        </div>
+        <p id="score-summary" class="score-summary"></p>
+        <div id="score-roster" class="roster-grid"></div>
+        <div class="save-row">
+          <input id="player-name" type="text" maxlength="24" placeholder="Enter your nickname…" />
+          <button id="save-score" type="button">Save Score</button>
+        </div>
+        <div id="score-saved-msg" class="save-msg"></div>
+        <div class="scores-heading">Local High Scores</div>
+        <ul id="high-scores-list"></ul>
+        <div class="modal-actions">
+          <button id="new-run" class="secondary" type="button">New Quiz Run</button>
         </div>
       </div>
     </div>

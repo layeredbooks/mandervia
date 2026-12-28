@@ -18,6 +18,10 @@ export function createKeyboardInput(target: Window = window): KeyboardInput {
   const handlers = new Map<string, Set<() => void>>();
 
   const handleKeyDown = (event: KeyboardEvent) => {
+    const el = event.target as HTMLElement | null;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+      return;
+    }
     if (PREVENT_DEFAULT_CODES.has(event.code)) {
       event.preventDefault();
     }
