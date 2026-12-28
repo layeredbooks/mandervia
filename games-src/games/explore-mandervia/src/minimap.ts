@@ -38,49 +38,51 @@ export function createMinimap(canvas: HTMLCanvasElement): Minimap {
     ctx.fill();
     if (stroke) {
       ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     }
   };
 
   return {
     draw(playerX, playerZ, headingRad) {
-      // Water background
-      ctx.fillStyle = '#245d7a';
+      // Cartographic misty Baltic sea matching Mandervia.jpg
+      ctx.fillStyle = '#92b4be';
       ctx.fillRect(0, 0, w, h);
 
-      // Land & lagoons
-      drawPoly(MAINLAND_POLY, '#6ea954', '#a7cc8d');
-      drawPoly(BESTER_BODDEN_HOLE, '#245d7a');
-      drawPoly(BARTHER_BODDEN_HOLE, '#245d7a');
-      drawPoly(LEIDEN_ISLAND_POLY, '#6ea954', '#a7cc8d');
+      // Warm parchment landmass & lagoons
+      drawPoly(MAINLAND_POLY, '#e6d6b5', '#5d4e3d');
+      drawPoly(BESTER_BODDEN_HOLE, '#92b4be', '#6c7c7a');
+      drawPoly(BARTHER_BODDEN_HOLE, '#92b4be', '#6c7c7a');
+      drawPoly(LEIDEN_ISLAND_POLY, '#e6d6b5', '#5d4e3d');
 
       // Highlight Mander City zone
       const [mcx, mcy] = toCanvas(MANDER_CITY_BOUNDS.centerX, MANDER_CITY_BOUNDS.centerZ);
       ctx.beginPath();
       ctx.arc(mcx, mcy, 15, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(242, 183, 5, 0.28)';
+      ctx.fillStyle = 'rgba(168, 85, 62, 0.26)';
       ctx.fill();
-      ctx.strokeStyle = '#f2b705';
+      ctx.strokeStyle = '#a8553e';
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.fillStyle = '#2b2117';
+      ctx.font = 'bold 9px Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillText('Mander City', mcx, mcy - 18);
 
-      // Barth marker
-      const [bx, by] = toCanvas(-34, 4);
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      ctx.font = '8px system-ui, sans-serif';
+      // Barth & Stralsund markers
+      const [bx, by] = toCanvas(-36, 4);
+      ctx.fillStyle = '#3f3329';
+      ctx.font = '8px Georgia, serif';
       ctx.fillText('Barth', bx, by + 10);
+
+      const [sx, sy] = toCanvas(118, 42);
+      ctx.fillText('Stralsund', sx, sy + 12);
 
       // Player heading arrow
       const [px, py] = toCanvas(playerX, playerZ);
       ctx.save();
       ctx.translate(px, py);
-      // heading 0 faces -Z (canvas up = -Y); positive heading turns CCW
       ctx.rotate(-headingRad);
       ctx.beginPath();
       ctx.moveTo(0, -6);
@@ -88,10 +90,10 @@ export function createMinimap(canvas: HTMLCanvasElement): Minimap {
       ctx.lineTo(0, 2.5);
       ctx.lineTo(-4.5, 5);
       ctx.closePath();
-      ctx.fillStyle = '#ffdf4d';
+      ctx.fillStyle = '#d93b33';
       ctx.fill();
-      ctx.strokeStyle = '#1b222c';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#fff8e6';
+      ctx.lineWidth = 1.3;
       ctx.stroke();
       ctx.restore();
     },

@@ -15,6 +15,7 @@ import {
   isInManderCity,
 } from './world/geography.ts';
 import { buildManderCity } from './world/manderCity.ts';
+import { updateMapLabels } from './world/labels.ts';
 import { createVehicle } from './vehicle.ts';
 import { createMinimap } from './minimap.ts';
 
@@ -22,20 +23,25 @@ import { createMinimap } from './minimap.ts';
 const container = document.getElementById('app')!;
 const app = createGameApp({
   container,
-  background: 0x87c5eb,
-  fog: { color: 0x87c5eb, near: 120, far: 380 },
-  camera: { fov: 46, near: 0.3, far: 600, position: [-20, 62, 42] },
+  background: 0xd4e2e6,
+  fog: { color: 0xd4e2e6, near: 145, far: 420 },
+  camera: { fov: 46, near: 0.3, far: 650, position: [-20, 62, 42] },
   controls: false, // Driven by our follow camera
-  exposure: 1.06,
+  exposure: 1.04,
 });
 
-// Warm daylight with shadow frustum covering Mandervia & Mander City
+// Warm parchment daylight matching the Mandervia maps
 const { sunLight } = addDaylightRig(app.scene, {
-  sunPosition: [95, 110, 40],
+  skyColor: 0xf4f0e4,
+  groundColor: 0x8a996e,
+  hemiIntensity: 1.0,
+  sunColor: 0xfff3d6,
+  sunIntensity: 1.75,
+  sunPosition: [95, 115, 45],
   shadowMapSize: 2048,
-  shadowBounds: 72,
+  shadowBounds: 78,
   shadowNear: 10,
-  shadowFar: 280,
+  shadowFar: 290,
 });
 sunLight.target.position.set(MANDER_CITY_BOUNDS.centerX, 0, MANDER_CITY_BOUNDS.centerZ);
 app.scene.add(sunLight.target);
@@ -44,6 +50,7 @@ app.scene.add(sunLight.target);
 const geography = buildManderviaGeography(app.scene);
 const manderCity = buildManderCity(app.scene);
 const allColliders = [...geography.colliders, ...manderCity.colliders];
+const allLabels = [...geography.labels, ...manderCity.labels];
 
 // --- 3. Player VTOL Vehicle, Camera & Input ---
 const vehicle = createVehicle(app.scene);
@@ -178,6 +185,7 @@ app.start(({ dt, elapsed }) => {
   );
 
   followCamera.update(vehicle.position, vehicle.heading, dt, getCameraProfile());
+  updateMapLabels(allLabels, vehicle.position, vehicle.mode !== 'ground', dt);
 
   // Gentle ferry motion between Port of Mander and Leiden Island
   const ferryT = (Math.sin(elapsed * 0.18) + 1) * 0.5;
