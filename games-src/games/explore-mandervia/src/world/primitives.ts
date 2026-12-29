@@ -55,14 +55,14 @@ function addWindowBands(
   for (let f = 1; f <= floors; f++) {
     const y = (height * f) / (floors + 1);
     const fb = new THREE.Mesh(
-      new THREE.BoxGeometry(bandW, bandH, depth + 0.05),
+      new THREE.BoxGeometry(bandW, bandH, depth + 0.12),
       windowMat
     );
     fb.position.y = y;
     group.add(fb);
 
     const lr = new THREE.Mesh(
-      new THREE.BoxGeometry(width + 0.05, bandH, bandD),
+      new THREE.BoxGeometry(width + 0.12, bandH, bandD),
       windowMat
     );
     lr.position.y = y;
@@ -480,10 +480,11 @@ export function createLiberalArtsCampus(): THREE.Group {
 
   // Courtyard lawn & tree
   const quad = new THREE.Mesh(
-    new THREE.BoxGeometry(2.6, 0.08, 3.8),
+    new THREE.PlaneGeometry(2.6, 3.8),
     mat(MAP_PALETTE.meadow)
   );
-  quad.position.set(0, 0.04, 0.6);
+  quad.rotation.x = -Math.PI / 2;
+  quad.position.set(0, 0.14, 0.6);
   group.add(quad);
 
   const tree = createTree(0.65, 1);
@@ -568,20 +569,28 @@ export function createBertalanCafe(): THREE.Group {
   return group;
 }
 
-/** Herford Station: low arched railway hall with subtle dark rails */
+/** Herford Station: low arched railway hall with crisp raised rails & sleepers */
 export function createHerfordStation(): THREE.Group {
   const group = createGabledBuilding(6.2, 2.1, 3.0, MAP_PALETTE.tanWall, MAP_PALETTE.roofSlate, 1);
   const arch = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 2.5, 3.25),
+    new THREE.BoxGeometry(2.2, 2.5, 3.3),
     mat(MAP_PALETTE.stoneLight)
   );
   arch.position.y = 1.25;
   group.add(arch);
 
+  // Wooden sleepers sitting cleanly above cityPad (y = 0.07)
+  const sleeperMat = mat(MAP_PALETTE.trunk);
+  for (let i = -5; i <= 5; i++) {
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.72), sleeperMat);
+    tie.position.set(i * 0.75, 0.11, 2.0);
+    group.add(tie);
+  }
+
   const railMat = mat(MAP_PALETTE.ink);
-  for (const rz of [1.85, 2.15]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.06, 0.1), railMat);
-    rail.position.set(0, 0.04, rz);
+  for (const rz of [1.82, 2.18]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.07, 0.09), railMat);
+    rail.position.set(0, 0.16, rz);
     group.add(rail);
   }
   return group;
@@ -625,8 +634,9 @@ export function createCorrectionalFacility(): THREE.Group {
   }
 
   // Courtyard stone floor + central cellblock
-  const yard = new THREE.Mesh(new THREE.BoxGeometry(w - 0.5, 0.08, d - 0.5), mat(MAP_PALETTE.plaza));
-  yard.position.y = 0.04;
+  const yard = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.5, d - 0.5), mat(MAP_PALETTE.plaza));
+  yard.rotation.x = -Math.PI / 2;
+  yard.position.y = 0.14;
   group.add(yard);
 
   const block = createGabledBuilding(4.6, 2.3, 2.6, MAP_PALETTE.stoneLight, MAP_PALETTE.roofBrown, 2);
@@ -678,10 +688,11 @@ export function createAirportTerminal(): THREE.Group {
 export function createWatermill(): THREE.Group {
   const group = new THREE.Group();
   const pond = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.2, 4.2, 0.06, 16),
+    new THREE.CircleGeometry(4.2, 18),
     mat(MAP_PALETTE.sea, 0.25)
   );
-  pond.position.set(0.8, 0.03, 2.2);
+  pond.rotation.x = -Math.PI / 2;
+  pond.position.set(0.8, 0.12, 2.2);
   group.add(pond);
 
   const mill = createGabledBuilding(3.4, 2.1, 2.4, MAP_PALETTE.tanWall, MAP_PALETTE.roofBrown, 2);
@@ -803,6 +814,45 @@ export function createSailboat(): THREE.Group {
   boat.add(sail);
 
   return boat;
+}
+
+/** Corner shop / bakery / bookshop with colorful awning for neighborhood infill */
+export function createCornerShop(seed = 0): THREE.Group {
+  const walls = [MAP_PALETTE.creamWall, MAP_PALETTE.tanWall, MAP_PALETTE.stoneLight];
+  const roofs = [MAP_PALETTE.roofRust, MAP_PALETTE.roofSlate, MAP_PALETTE.roofBrown];
+  const awnings = [0xb84a39, 0x2f6d6a, 0xc7922e, 0x3b5978];
+
+  const w = 3.8;
+  const h = 2.4 + (seed % 2) * 0.45;
+  const d = 3.2;
+  const group = createGabledBuilding(
+    w,
+    h,
+    d,
+    walls[seed % walls.length],
+    roofs[(seed + 1) % roofs.length],
+    2
+  );
+
+  // Shopfront awning along +Z
+  const awning = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.88, 0.14, 0.85),
+    mat(awnings[seed % awnings.length], 0.72)
+  );
+  awning.position.set(0, 1.25, d / 2 + 0.36);
+  awning.rotation.x = 0.28;
+  awning.castShadow = true;
+  group.add(awning);
+
+  // Warm lit shopfront display window
+  const display = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.72, 0.75, 0.08),
+    mat(0xf5e5b8, 0.35)
+  );
+  display.position.set(0, 0.65, d / 2 + 0.04);
+  group.add(display);
+
+  return group;
 }
 
 /** Whimsical coiled Baltic sea-serpent nod to the cartographic map illustrations */

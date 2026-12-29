@@ -1,6 +1,11 @@
 {{- $name := .Get 0 -}}
 {{- $height := .Get 1 | default "560px" -}}
 {{- $src := printf "games/%s/" $name | relURL -}}
+{{- $indexFile := printf "static/games/%s/index.html" $name -}}
+{{- if fileExists $indexFile -}}
+  {{- $hash := md5 (readFile $indexFile) -}}
+  {{- $src = printf "%s?v=%s" $src (substr $hash 0 8) -}}
+{{- end -}}
 <div class="game-embed" style="margin: 1.5rem 0;">
   <iframe
     src="{{ $src }}"

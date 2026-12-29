@@ -13,6 +13,7 @@ export interface DaylightRigOptions {
   shadowNear?: number;
   shadowFar?: number;
   shadowBias?: number;
+  shadowNormalBias?: number;
 }
 
 export interface DaylightRig {
@@ -36,6 +37,7 @@ export function addDaylightRig(
     shadowNear = 2,
     shadowFar = 45,
     shadowBias = -0.0005,
+    shadowNormalBias = 0.05,
   } = options;
 
   const hemiLight = new THREE.HemisphereLight(skyColor, groundColor, hemiIntensity);
@@ -52,6 +54,7 @@ export function addDaylightRig(
   sunLight.shadow.camera.top = shadowBounds;
   sunLight.shadow.camera.bottom = -shadowBounds;
   sunLight.shadow.bias = shadowBias;
+  sunLight.shadow.normalBias = shadowNormalBias;
   scene.add(sunLight);
 
   return { hemiLight, sunLight };

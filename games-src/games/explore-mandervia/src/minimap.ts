@@ -5,6 +5,7 @@ import {
   MAINLAND_POLY,
   MANDER_CITY_BOUNDS,
   WORLD_BOUNDS,
+  WORLD_SCALE,
   type Point2D,
 } from './world/geography.ts';
 
@@ -71,12 +72,12 @@ export function createMinimap(canvas: HTMLCanvasElement): Minimap {
       ctx.fillText('Mander City', mcx, mcy - 18);
 
       // Barth & Stralsund markers
-      const [bx, by] = toCanvas(-36, 4);
+      const [bx, by] = toCanvas(-36 * WORLD_SCALE, 4 * WORLD_SCALE);
       ctx.fillStyle = '#3f3329';
       ctx.font = '8px Georgia, serif';
       ctx.fillText('Barth', bx, by + 10);
 
-      const [sx, sy] = toCanvas(118, 42);
+      const [sx, sy] = toCanvas(118 * WORLD_SCALE, 42 * WORLD_SCALE);
       ctx.fillText('Stralsund', sx, sy + 12);
 
       // Player heading arrow

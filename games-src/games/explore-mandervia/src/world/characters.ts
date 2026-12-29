@@ -53,7 +53,9 @@ function createNameplateTexture(text: string, completed: boolean): {
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   return { texture, aspect: canvas.width / canvas.height };
 }
 
@@ -208,7 +210,7 @@ export function createCharacterSystem(
     });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.65, 1.05, 28), ringMat);
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.14;
+    ring.position.y = 0.32;
     group.add(ring);
 
     // Floating dainty nameplate (text-only)

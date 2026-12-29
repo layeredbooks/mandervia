@@ -116,7 +116,9 @@ function renderLabelTexture(
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
 
   return { texture, aspect: w / h };
 }
@@ -134,8 +136,8 @@ export function createMapLabel(
     position,
     variant = 'region',
     scale = 1,
-    groundFadeStart = 18,
-    groundFullDist = 11,
+    groundFadeStart = 28,
+    groundFullDist = 16,
   } = options;
 
   const air = renderLabelTexture(text, variant, false);
@@ -206,17 +208,18 @@ export function updateMapLabels(
 
     if (isAirborne) {
       if (label.variant === 'banner') {
-        // Only show the large MANDER CITY banner at high overview altitudes (e.g. initial spawn y=42),
-        // fading out completely well above takeoff altitude (y=13 / ALT 38 m) so you never fly into it.
+        // Show the large MANDER CITY banner at high overview altitudes (initial spawn y=72),
+        // fading out completely well above takeoff altitude (y=18) so you never fly into it.
         const alt = vehiclePos.y;
-        if (alt >= 35) {
+        if (alt >= 60) {
           targetOpacity = 1;
-        } else if (alt > 25) {
-          targetOpacity = (alt - 25) / 10;
+        } else if (alt > 40) {
+          targetOpacity = (alt - 40) / 20;
         } else {
           targetOpacity = 0;
         }
       } else {
+        // All regional and Mander City landmark signs stay visible while airborne
         targetOpacity = 1;
       }
     } else if (label.variant === 'landmark') {

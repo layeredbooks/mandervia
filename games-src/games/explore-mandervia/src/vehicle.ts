@@ -33,10 +33,10 @@ export interface VehicleState {
   ): void;
 }
 
-const AIR_MIN_ALT = 4.0;
-const AIR_MAX_ALT = 65.0;
-const TAKEOFF_ALT = 13.0;
-const GROUND_Y = 0.22;
+const AIR_MIN_ALT = 4.5;
+const AIR_MAX_ALT = 155.0;
+const TAKEOFF_ALT = 18.0;
+const GROUND_Y = 0.28;
 const VEHICLE_RADIUS = 0.95;
 
 export function createVehicle(scene: THREE.Scene): VehicleState {
@@ -148,8 +148,8 @@ export function createVehicle(scene: THREE.Scene): VehicleState {
   targetRing.position.y = 0.14;
   scene.add(targetRing);
 
-  const position = new THREE.Vector3(-4, 42, 16);
-  let heading = -0.95; // Initially aimed toward Mander City (northeast)
+  const position = new THREE.Vector3(24, 72, 26);
+  let heading = -0.82; // Initially aimed northeast toward the expanded Mander City peninsula
   let speed = 0;
   let mode: VehicleMode = 'air';
   let wingDeploy = 1; // 1 = extended (air), 0 = folded (car)
@@ -173,7 +173,7 @@ export function createVehicle(scene: THREE.Scene): VehicleState {
     const airborne = mode !== 'ground';
     targetRing.visible = airborne;
     if (airborne) {
-      targetRing.position.set(position.x, 0.16, position.z);
+      targetRing.position.set(position.x, 0.34, position.z);
       const canLandHere = isOnLand(position.x, position.z);
       (targetRing.material as THREE.MeshBasicMaterial).color.setHex(
         canLandHere ? 0xffe066 : 0xff595e
@@ -245,9 +245,9 @@ export function createVehicle(scene: THREE.Scene): VehicleState {
       const vertical = Math.max(-1, Math.min(1, controls.vertical));
 
       if (mode === 'air') {
-        // Scale top speed gently with altitude so high flight covers Mandervia quickly
-        const altFactor = 1 + (position.y - AIR_MIN_ALT) / 38;
-        const maxAirSpeed = 24 * altFactor;
+        // Scale top speed with altitude so high flight covers the 3x country briskly
+        const altFactor = 1 + (position.y - AIR_MIN_ALT) / 28;
+        const maxAirSpeed = 26 * altFactor;
         const targetSpeed =
           throttle >= 0 ? maxAirSpeed * throttle : maxAirSpeed * 0.45 * throttle;
 
@@ -259,8 +259,8 @@ export function createVehicle(scene: THREE.Scene): VehicleState {
         position.x += fx * speed * dt;
         position.z += fz * speed * dt;
 
-        // Vertical climb/descend
-        const vSpeed = 16;
+        // Vertical climb/descend (faster at high altitude)
+        const vSpeed = 20 + position.y * 0.22;
         position.y = Math.max(
           AIR_MIN_ALT,
           Math.min(AIR_MAX_ALT, position.y + vertical * vSpeed * dt)
@@ -307,7 +307,7 @@ export function createVehicle(scene: THREE.Scene): VehicleState {
           mode = 'air';
         }
       } else if (mode === 'ground') {
-        const maxCarSpeed = 14.5;
+        const maxCarSpeed = 20.5;
         const targetSpeed =
           throttle >= 0 ? maxCarSpeed * throttle : maxCarSpeed * 0.5 * throttle;
 

@@ -33,6 +33,7 @@ export interface GameAppOptions {
   camera?: CameraOptions;
   controls?: OrbitControlsOptions | false;
   exposure?: number;
+  logarithmicDepthBuffer?: boolean;
 }
 
 export interface FrameContext {
@@ -60,6 +61,7 @@ export function createGameApp(options: GameAppOptions): GameApp {
     camera: camOpts = {},
     controls: ctrlOpts = {},
     exposure = 1.08,
+    logarithmicDepthBuffer = false,
   } = options;
 
   const width = container.clientWidth || window.innerWidth;
@@ -80,7 +82,7 @@ export function createGameApp(options: GameAppOptions): GameApp {
   const [cx, cy, cz] = camOpts.position ?? [16, 15, 16];
   camera.position.set(cx, cy, cz);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer });
   renderer.setSize(width, height);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;

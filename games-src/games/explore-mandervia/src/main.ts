@@ -10,6 +10,7 @@ import {
 } from '@mandervia/engine';
 import {
   MANDER_CITY_BOUNDS,
+  WORLD_SCALE,
   buildManderviaGeography,
   getRegionName,
   isInManderCity,
@@ -27,27 +28,32 @@ const container = document.getElementById('app')!;
 const app = createGameApp({
   container,
   background: 0xd4e2e6,
-  fog: { color: 0xd4e2e6, near: 145, far: 420 },
-  camera: { fov: 46, near: 0.3, far: 650, position: [-20, 62, 42] },
+  fog: { color: 0xd4e2e6, near: 260, far: 1050 },
+  camera: { fov: 46, near: 1.5, far: 1550, position: [-45, 145, 95] },
   controls: false, // Driven by our follow camera
   exposure: 1.04,
 });
 
-// Warm parchment daylight matching the Mandervia maps
+// Stationary directional sun anchored over Mander City (only snaps if flying far outside town)
+// Keeping the shadow camera still prevents shadow-texel swimming/flickering on house walls!
 const { sunLight } = addDaylightRig(app.scene, {
   skyColor: 0xf4f0e4,
   groundColor: 0x8a996e,
   hemiIntensity: 1.0,
   sunColor: 0xfff3d6,
   sunIntensity: 1.75,
-  sunPosition: [95, 115, 45],
+  sunPosition: [MANDER_CITY_BOUNDS.centerX + 75, 155, MANDER_CITY_BOUNDS.centerZ + 65],
   shadowMapSize: 2048,
-  shadowBounds: 78,
-  shadowNear: 10,
-  shadowFar: 290,
+  shadowBounds: 135,
+  shadowNear: 20,
+  shadowFar: 360,
+  shadowBias: -0.0002,
+  shadowNormalBias: 0.08,
 });
 sunLight.target.position.set(MANDER_CITY_BOUNDS.centerX, 0, MANDER_CITY_BOUNDS.centerZ);
 app.scene.add(sunLight.target);
+let shadowAnchorX: number = MANDER_CITY_BOUNDS.centerX;
+let shadowAnchorZ: number = MANDER_CITY_BOUNDS.centerZ;
 
 // --- 2. World, Mander City & Ghostly Book Characters ---
 const geography = buildManderviaGeography(app.scene);
@@ -151,7 +157,13 @@ input.onKeyDown('Enter', () => {
 
 gotoCityBtn.addEventListener('click', () => {
   if (quiz.isModalOpen()) return;
-  vehicle.teleport(MANDER_CITY_BOUNDS.centerX + 4, 18, MANDER_CITY_BOUNDS.centerZ + 22, 0, 'air');
+  vehicle.teleport(
+    MANDER_CITY_BOUNDS.centerX + 12,
+    24,
+    MANDER_CITY_BOUNDS.centerZ + 66,
+    0,
+    'air'
+  );
   focusGame();
 });
 
@@ -214,14 +226,23 @@ app.start(({ dt, elapsed }) => {
   const nearbyChar = characterSystem.update(vehicle.position, isAirborne, dt, elapsed);
   quiz.setNearbyCharacter(nearbyChar, touchUiActive);
 
+  // Only re-center the shadow frustum when flying far from the current shadow zone
+  // (never moves frame-by-frame while driving, eliminating shadow-map wall flicker)
+  if (Math.hypot(vehicle.position.x - shadowAnchorX, vehicle.position.z - shadowAnchorZ) > 95) {
+    shadowAnchorX = Math.round(vehicle.position.x / 40) * 40;
+    shadowAnchorZ = Math.round(vehicle.position.z / 40) * 40;
+    sunLight.target.position.set(shadowAnchorX, 0, shadowAnchorZ);
+    sunLight.position.set(shadowAnchorX + 75, 155, shadowAnchorZ + 65);
+  }
+
   // Gentle ferry motion between Port of Mander and Leiden Island
-  const ferryT = (Math.sin(elapsed * 0.18) + 1) * 0.5;
+  const ferryT = (Math.sin(elapsed * 0.14) + 1) * 0.5;
   geography.ferry.position.set(
-    74 + (57 - 74) * ferryT,
+    (74 + (57 - 74) * ferryT) * WORLD_SCALE,
     -0.32,
-    -71 + (-77 - -71) * ferryT
+    (-70.5 + (-77.5 - -70.5) * ferryT) * WORLD_SCALE
   );
-  geography.ferry.rotation.y = Math.cos(elapsed * 0.18) >= 0 ? 1.2 : 1.2 + Math.PI;
+  geography.ferry.rotation.y = Math.cos(elapsed * 0.14) >= 0 ? 1.2 : 1.2 + Math.PI;
 
   // Update HUD text, altitude button visibility & Land/Take Off button
   const keySuffix = touchUiActive ? '' : ' (F)';
@@ -251,7 +272,7 @@ app.start(({ dt, elapsed }) => {
   locationLabel.textContent = getRegionName(px, pz);
 
   if (isInManderCity(px, pz)) {
-    const near = manderCity.findNearestLandmark(px, pz, 16);
+    const near = manderCity.findNearestLandmark(px, pz, 28);
     landmarkLabel.textContent = near
       ? `Near ${near.name}${near.district ? ` · ${near.district}` : ''}`
       : 'Mander City Streets';

@@ -1,3 +1,5 @@
+import { WORLD_SCALE } from '../world/geography.ts';
+
 export type QuizCategory = 'general' | 'book';
 
 export interface CharacterQuiz {
@@ -34,13 +36,18 @@ export interface CharacterDefinition {
   quiz: CharacterQuiz;
 }
 
-// Mander City center matches manderCity.ts (CX = 78, CZ = -34)
-const CX = 78;
-const CZ = -34;
-const cityPos = (lx: number, lz: number): readonly [number, number, number] => [
-  CX + lx,
+// Mander City center matches manderCity.ts (CX = 78 * 3, CZ = -34 * 3)
+const CX = 78 * WORLD_SCALE;
+const CZ = -34 * WORLD_SCALE;
+const cityPos = (
+  lx: number,
+  lz: number,
+  offsetX = 0,
+  offsetZ = 0
+): readonly [number, number, number] => [
+  CX + lx * WORLD_SCALE + offsetX,
   0,
-  CZ + lz,
+  CZ + lz * WORLD_SCALE + offsetZ,
 ];
 
 /**
@@ -54,7 +61,7 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
     name: 'Alex Canderville',
     role: 'Control & Software Engineer',
     locationName: 'Rehmer Park & Hansa Tower',
-    position: cityPos(2.2, 9.8),
+    position: cityPos(-1, 7.8, 4.2, 2.5),
     appearance: {
       coatColor: 0x35506b,
       trouserColor: 0x2b313a,
@@ -88,7 +95,7 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
     name: 'Cara Alden',
     role: 'Researcher at Crawlerware',
     locationName: 'Magdalen Church & City Centre',
-    position: cityPos(-5.5, -16.8),
+    position: cityPos(-8.0, -20.5, 5.5, 3.8),
     appearance: {
       coatColor: 0x8b3a3a,
       trouserColor: 0x2c2b30,
@@ -122,7 +129,7 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
     name: 'Myra Weatherway',
     role: 'Mander City Resident',
     locationName: 'Steelyard Road & Hansa Museum',
-    position: cityPos(7.2, -2.2),
+    position: cityPos(15.5, -6.2, -5.2, 2.5),
     appearance: {
       coatColor: 0x2f6d6a,
       trouserColor: 0x2a2f36,
@@ -156,7 +163,7 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
     name: 'Louise Danrey',
     role: 'Drone Systems Engineer',
     locationName: 'Reiner Street & Brewer District',
-    position: cityPos(-8.0, 16.5),
+    position: cityPos(-8.5, 14.5, 0, 6.2),
     appearance: {
       coatColor: 0x4b6a44,
       trouserColor: 0x2d3238,
@@ -190,7 +197,7 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
     name: 'Arthur Covington',
     role: 'Scholar & Library Regular',
     locationName: 'The Albertine & Kantzow Library',
-    position: cityPos(-14.6, 2.2),
+    position: cityPos(-22.5, 0.4, 5.6, 3.2),
     appearance: {
       coatColor: 0x6d5642,
       trouserColor: 0x3a342e,
@@ -224,7 +231,7 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
     name: 'Patrice Garloin',
     role: 'Senior Developer at Crawlerware',
     locationName: 'Port of Mander & Marina Bay',
-    position: cityPos(8.0, -25.2),
+    position: cityPos(8.0, -25.2, 0, -2.0),
     appearance: {
       coatColor: 0x3b3f4a,
       trouserColor: 0x22262e,
@@ -257,7 +264,7 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
     name: 'Dr Abraham Windermeer',
     role: 'Physician at Colebrooke Clinic',
     locationName: 'Sastrow Street & Colebrooke Clinic',
-    position: cityPos(-16.0, -25.6),
+    position: cityPos(-15.5, -28.5, 0, 6.5),
     appearance: {
       coatColor: 0xeeeae0,
       trouserColor: 0x343a44,
@@ -291,7 +298,7 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
     name: 'Henry Jarvis',
     role: 'Resident of Leiden Island',
     locationName: 'Leiden Island Jetty',
-    position: [54.5, 0, -80.2],
+    position: [56.5 * WORLD_SCALE, 0, -79.5 * WORLD_SCALE],
     appearance: {
       coatColor: 0x4f6478,
       trouserColor: 0x3a3228,
