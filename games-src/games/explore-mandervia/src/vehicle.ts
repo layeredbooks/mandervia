@@ -240,27 +240,36 @@ export function createVehicle(scene: THREE.Scene): VehicleState {
     },
 
     update(dt, controls, colliders) {
-      const throttle = Math.max(-1, Math.min(1, controls.throttle));
-      const steer = Math.max(-1, Math.min(1, controls.steer));
-      const vertical = Math.max(-1, Math.min(1, controls.vertical));
+      const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
+      // Gentle response curve gives finer precision for small thumbstick movements
+      // while keeping keyboard (±1) and full deflection at identical top speeds.
+      const shape = (v: number) => {
+        const c = clamp1(v);
+        return Math.sign(c) * Math.pow(Math.abs(c), 1.45);
+      };
+
+      const throttle = shape(controls.throttle);
+      const steer = shape(controls.steer);
+      const vertical = clamp1(controls.vertical);
 
       if (mode === 'air') {
-        // Scale top speed with altitude so high flight covers the 3x country briskly
-        const altFactor = 1 + (position.y - AIR_MIN_ALT) / 28;
-        const maxAirSpeed = 26 * altFactor;
+        // Relaxed flight speed scaling gently with altitude
+        const altFactor = 1 + (position.y - AIR_MIN_ALT) / 42;
+        const maxAirSpeed = 15 * altFactor;
         const targetSpeed =
-          throttle >= 0 ? maxAirSpeed * throttle : maxAirSpeed * 0.45 * throttle;
+          throttle >= 0 ? maxAirSpeed * throttle : maxAirSpeed * 0.4 * throttle;
 
-        speed += (targetSpeed - speed) * Math.min(1, dt * 3.2);
-        heading += steer * 1.85 * dt;
+        const accelRate = Math.abs(targetSpeed) > Math.abs(speed) ? 2.2 : 3.4;
+        speed += (targetSpeed - speed) * Math.min(1, dt * accelRate);
+        heading += steer * 1.15 * dt;
 
         const fx = -Math.sin(heading);
         const fz = -Math.cos(heading);
         position.x += fx * speed * dt;
         position.z += fz * speed * dt;
 
-        // Vertical climb/descend (faster at high altitude)
-        const vSpeed = 20 + position.y * 0.22;
+        // Smooth, controlled vertical climb/descend
+        const vSpeed = 12 + position.y * 0.12;
         position.y = Math.max(
           AIR_MIN_ALT,
           Math.min(AIR_MAX_ALT, position.y + vertical * vSpeed * dt)
@@ -307,16 +316,18 @@ export function createVehicle(scene: THREE.Scene): VehicleState {
           mode = 'air';
         }
       } else if (mode === 'ground') {
-        const maxCarSpeed = 20.5;
+        const maxCarSpeed = 11.5;
         const targetSpeed =
-          throttle >= 0 ? maxCarSpeed * throttle : maxCarSpeed * 0.5 * throttle;
+          throttle >= 0 ? maxCarSpeed * throttle : maxCarSpeed * 0.45 * throttle;
 
-        speed += (targetSpeed - speed) * Math.min(1, dt * 5.0);
+        // Gentle acceleration, crisp braking when you let go
+        const accelRate = Math.abs(targetSpeed) > Math.abs(speed) ? 2.8 : 4.6;
+        speed += (targetSpeed - speed) * Math.min(1, dt * accelRate);
 
-        // Car-like steering (reverses when backing up; gentle turn when nearly stopped)
+        // Smooth car-like steering along curved streets
         const dirSign = speed < -0.4 ? -1 : 1;
-        const steerScale = Math.abs(speed) > 0.4 ? 1.0 : 0.65;
-        heading += steer * dirSign * 2.15 * steerScale * dt;
+        const steerScale = Math.abs(speed) > 0.4 ? 1.0 : 0.6;
+        heading += steer * dirSign * 1.35 * steerScale * dt;
 
         const prevX = position.x;
         const prevZ = position.z;
