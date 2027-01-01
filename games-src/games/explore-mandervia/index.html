@@ -500,8 +500,69 @@
       .modal-actions {
         margin-top: 14px;
         display: flex;
-        justify-content: flex-end;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
         gap: 8px;
+      }
+      button.danger {
+        background: #fee2e2;
+        color: #991b1b;
+        border-color: #dc2626;
+        box-shadow: 0 3px 0 #b91c1c;
+      }
+      button.danger:disabled {
+        opacity: 0.45;
+        cursor: default;
+        box-shadow: none;
+      }
+      button.subtle-icon {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        background: rgba(90, 74, 56, 0.12);
+        color: #7d7060;
+        border: 1px solid rgba(90, 74, 56, 0.24);
+        box-shadow: none;
+        opacity: 0.65;
+        transition: opacity 0.15s ease, background 0.15s ease;
+      }
+      button.subtle-icon:hover:not(:disabled) {
+        opacity: 0.95;
+        background: rgba(90, 74, 56, 0.2);
+      }
+      button.subtle-icon:active {
+        transform: none;
+      }
+      button.subtle-icon:disabled {
+        opacity: 0.25;
+        cursor: default;
+      }
+      .confirm-box {
+        display: none;
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 9px;
+        background: #fde8e8;
+        border: 1.5px solid #dc2626;
+        color: #7f1d1d;
+        font-size: 13px;
+      }
+      .confirm-box.open {
+        display: block;
+      }
+      .confirm-box p {
+        margin: 0 0 8px;
+        font-weight: 700;
+      }
+      .confirm-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
       }
 
       /* --- Scoreboard Specific --- */
@@ -759,7 +820,29 @@
         <div id="score-saved-msg" class="save-msg"></div>
         <div class="scores-heading">Local High Scores</div>
         <ul id="high-scores-list"></ul>
+        <div id="clear-confirm" class="confirm-box" role="alertdialog" aria-labelledby="clear-confirm-text">
+          <p id="clear-confirm-text">Do you really want to clear all saved high scores?</p>
+          <div class="confirm-actions">
+            <button id="clear-cancel" class="secondary" type="button">Cancel</button>
+            <button id="clear-yes" class="danger" type="button">Yes, Clear Scores</button>
+          </div>
+        </div>
         <div class="modal-actions">
+          <button
+            id="clear-scores"
+            class="subtle-icon"
+            type="button"
+            title="Clear saved high scores"
+            aria-label="Clear saved high scores"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </button>
           <button id="new-run" class="secondary" type="button">New Quiz Run</button>
         </div>
       </div>

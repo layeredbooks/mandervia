@@ -82,6 +82,10 @@ export function createQuizController(
   const saveScoreBtn = document.getElementById('save-score')!;
   const scoreSavedMsg = document.getElementById('score-saved-msg')!;
   const highScoresList = document.getElementById('high-scores-list')!;
+  const clearScoresBtn = document.getElementById('clear-scores') as HTMLButtonElement;
+  const clearConfirmBox = document.getElementById('clear-confirm')!;
+  const clearCancelBtn = document.getElementById('clear-cancel')!;
+  const clearYesBtn = document.getElementById('clear-yes')!;
   const newRunBtn = document.getElementById('new-run')!;
   const scoreCloseBtn = document.getElementById('score-close')!;
 
@@ -106,11 +110,13 @@ export function createQuizController(
   const closeAllModals = () => {
     dialogOverlay.classList.remove('open');
     scoreOverlay.classList.remove('open');
+    clearConfirmBox.classList.remove('open');
     onCloseFocus();
   };
 
   const renderHighScores = () => {
     const entries = loadScores();
+    clearScoresBtn.disabled = entries.length === 0;
     highScoresList.innerHTML = '';
     if (entries.length === 0) {
       const li = document.createElement('li');
@@ -150,6 +156,7 @@ export function createQuizController(
 
   const openScoreboard = () => {
     dialogOverlay.classList.remove('open');
+    clearConfirmBox.classList.remove('open');
     scoreSummary.textContent = `${score} / ${maxScore} points · ${answered.size} of ${characters.length} characters discovered`;
     scoreSavedMsg.textContent = runSaved ? 'Score saved for this run.' : '';
     (saveScoreBtn as HTMLButtonElement).disabled = answered.size === 0 || runSaved;
@@ -266,6 +273,27 @@ export function createQuizController(
     runSaved = true;
     (saveScoreBtn as HTMLButtonElement).disabled = true;
     scoreSavedMsg.textContent = `Saved ${score}/${maxScore} as "${cleanName}"!`;
+    renderHighScores();
+  });
+
+  clearScoresBtn.addEventListener('click', () => {
+    clearConfirmBox.classList.add('open');
+  });
+
+  clearCancelBtn.addEventListener('click', () => {
+    clearConfirmBox.classList.remove('open');
+  });
+
+  clearYesBtn.addEventListener('click', () => {
+    try {
+      window.localStorage.removeItem(SCORES_KEY);
+    } catch {
+      // ignore
+    }
+    clearConfirmBox.classList.remove('open');
+    runSaved = false;
+    (saveScoreBtn as HTMLButtonElement).disabled = answered.size === 0;
+    scoreSavedMsg.textContent = 'All saved high scores cleared.';
     renderHighScores();
   });
 
