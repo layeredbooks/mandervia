@@ -14,6 +14,9 @@ menus:
     - name: Articles & Games
       url: /posts/
       weight: 30
+    - name: About
+      url: /about/
+      weight: 40
 
 params:
   defaultTheme: auto
