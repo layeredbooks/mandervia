@@ -5,6 +5,12 @@ export type MapLabelVariant = 'banner' | 'region' | 'water' | 'landmark';
 export interface MapLabel {
   readonly sprite: THREE.Sprite;
   readonly variant: MapLabelVariant;
+  readonly anchorX: number;
+  readonly anchorZ: number;
+  readonly airY: number;
+  readonly groundY: number;
+  /** Horizontal offset toward the car in ground mode so the label hovers on the street-facing side */
+  readonly groundOffset: number;
   readonly airTexture: THREE.CanvasTexture;
   readonly groundTexture: THREE.CanvasTexture | null;
   readonly airScale: readonly [number, number];
@@ -22,6 +28,8 @@ export interface MapLabelOptions {
   position: [number, number, number];
   variant?: MapLabelVariant;
   scale?: number;
+  groundY?: number;
+  groundOffset?: number;
   groundFadeStart?: number;
   groundFullDist?: number;
 }
@@ -48,10 +56,12 @@ function renderLabelTexture(
   ctx.font = `${fontStyle} ${fontSize}px ${fontFamily}`;
 
   const textWidth = Math.ceil(ctx.measureText(text).width);
-  const padX = textOnly ? 12 : variant === 'banner' ? 28 : 18;
+  const padX = textOnly ? 14 : variant === 'banner' ? 28 : 18;
   const padY = textOnly ? 8 : variant === 'banner' ? 14 : 10;
+  // Extra bottom room on ground text-only labels for a downward pointer arrow
+  const arrowSpace = textOnly ? 18 : 0;
   canvas.width = textWidth + padX * 2;
-  canvas.height = fontSize + padY * 2;
+  canvas.height = fontSize + padY * 2 + arrowSpace;
 
   ctx.font = `${fontStyle} ${fontSize}px ${fontFamily}`;
   ctx.textAlign = 'center';
@@ -102,13 +112,28 @@ function renderLabelTexture(
     ctx.strokeText(text, w / 2, h / 2);
     ctx.fillText(text, w / 2, h / 2);
   } else if (textOnly) {
-    // Crisp text-only label with warm parchment halo for street-level readability
+    // Crisp text-only street-level label with warm parchment halo + downward pointer arrow
+    const textY = padY + fontSize / 2;
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(248, 241, 224, 0.92)';
+    ctx.strokeStyle = 'rgba(248, 241, 224, 0.95)';
     ctx.lineWidth = 6;
-    ctx.strokeText(text, w / 2, h / 2 + 1);
+    ctx.strokeText(text, w / 2, textY);
     ctx.fillStyle = '#241b12';
-    ctx.fillText(text, w / 2, h / 2 + 1);
+    ctx.fillText(text, w / 2, textY);
+
+    // Downward triangle pointer pointing directly at the building/landmark
+    const tipY = h - 4;
+    const baseY = tipY - 11;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 8, baseY);
+    ctx.lineTo(w / 2 + 8, baseY);
+    ctx.lineTo(w / 2, tipY);
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(248, 241, 224, 0.95)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#a8553e';
+    ctx.fill();
   } else {
     ctx.fillStyle = '#2b2117';
     ctx.fillText(text, w / 2, h / 2 + 1);
@@ -125,7 +150,8 @@ function renderLabelTexture(
 
 /**
  * Renders a crisp hand-drawn cartographic label onto a CanvasTexture sprite.
- * Landmark labels also get a compact text-only variant for ground/car driving.
+ * Landmark labels get a street-level text-only + arrow variant placed low on
+ * the street-facing side of the building so it stays cleanly in view on desktop and phones.
  */
 export function createMapLabel(
   parent: THREE.Object3D,
@@ -136,6 +162,8 @@ export function createMapLabel(
     position,
     variant = 'region',
     scale = 1,
+    groundY = 2.4,
+    groundOffset = 4.0,
     groundFadeStart = 28,
     groundFullDist = 16,
   } = options;
@@ -155,7 +183,8 @@ export function createMapLabel(
     scale;
   const airScale: [number, number] = [airHeight * air.aspect, airHeight];
 
-  const groundHeight = 0.95 * scale;
+  // Compact street-level height (includes the downward pointer arrow)
+  const groundHeight = 1.25 * scale;
   const groundScale: [number, number] = ground
     ? [groundHeight * ground.aspect, groundHeight]
     : airScale;
@@ -168,6 +197,11 @@ export function createMapLabel(
   return {
     sprite,
     variant,
+    anchorX: position[0],
+    anchorZ: position[2],
+    airY: position[1],
+    groundY,
+    groundOffset,
     airTexture: air.texture,
     groundTexture: ground ? ground.texture : null,
     airScale,
@@ -180,9 +214,10 @@ export function createMapLabel(
 }
 
 /**
- * - In the air: all signs remain visible with their map-styled sign plaques.
- * - On the ground (car mode): signs switch to compact text-only labels that
- *   fade in only as you approach a building and fade out as you leave.
+ * - In the air: signs sit above roofs with their map-styled sign plaques.
+ * - On the ground (car mode): landmark signs drop to eye height (y ≈ 2.4) on the
+ *   street-facing side of the building with a pointer arrow, staying below the top HUD
+ *   on both desktop and phones and fading in only as you approach.
  */
 export function updateMapLabels(
   labels: readonly MapLabel[],
@@ -199,7 +234,9 @@ export function updateMapLabels(
     if (wantGroundStyle !== label.usingGroundStyle) {
       label.usingGroundStyle = wantGroundStyle;
       mat.map = wantGroundStyle ? label.groundTexture : label.airTexture;
+      mat.depthTest = !wantGroundStyle;
       mat.needsUpdate = true;
+      label.sprite.renderOrder = wantGroundStyle ? 10 : 0;
       const [sw, sh] = wantGroundStyle ? label.groundScale : label.airScale;
       label.sprite.scale.set(sw, sh, 1);
     }
@@ -207,9 +244,8 @@ export function updateMapLabels(
     let targetOpacity = 0;
 
     if (isAirborne) {
+      label.sprite.position.set(label.anchorX, label.airY, label.anchorZ);
       if (label.variant === 'banner') {
-        // Show the large MANDER CITY banner at high overview altitudes (initial spawn y=72),
-        // fading out completely well above takeoff altitude (y=18) so you never fly into it.
         const alt = vehiclePos.y;
         if (alt >= 60) {
           targetOpacity = 1;
@@ -219,12 +255,11 @@ export function updateMapLabels(
           targetOpacity = 0;
         }
       } else {
-        // All regional and Mander City landmark signs stay visible while airborne
         targetOpacity = 1;
       }
     } else if (label.variant === 'landmark') {
-      const dx = vehiclePos.x - label.sprite.position.x;
-      const dz = vehiclePos.z - label.sprite.position.z;
+      const dx = vehiclePos.x - label.anchorX;
+      const dz = vehiclePos.z - label.anchorZ;
       const dist = Math.hypot(dx, dz);
 
       if (dist <= label.groundFullDist) {
@@ -234,6 +269,15 @@ export function updateMapLabels(
           (label.groundFadeStart - dist) /
           Math.max(0.001, label.groundFadeStart - label.groundFullDist);
       }
+
+      // Place on the street-facing side of the building at low eye height (well below top HUD)
+      const invDist = dist > 0.001 ? 1 / dist : 0;
+      const shift = Math.min(label.groundOffset, dist * 0.42);
+      label.sprite.position.set(
+        label.anchorX + dx * invDist * shift,
+        label.groundY,
+        label.anchorZ + dz * invDist * shift
+      );
     }
 
     label.currentOpacity += (targetOpacity - label.currentOpacity) * fadeRate;

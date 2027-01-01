@@ -842,11 +842,16 @@ export function buildManderCity(scene: THREE.Scene): ManderCityResult {
 
     const labelMeta = labeledIds.get(def.id);
     if (labelMeta) {
+      const footprintRadius = def.footprint
+        ? Math.max(def.footprint[0], def.footprint[1]) * 0.5 + 1.1
+        : 2.0;
       labels.push(
         createMapLabel(cityGroup, {
           text: labelMeta[0],
           position: [def.position[0], labelMeta[1], def.position[2]],
           variant: 'landmark',
+          groundY: 2.35,
+          groundOffset: footprintRadius,
         })
       );
     }
